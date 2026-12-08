@@ -2,12 +2,29 @@ settings: {'test_start': '2026-04-01', 'folds': 5, 'capacity': 0.2, 'fixed_thres
 dev rows: 10140  test rows: 1860
 dev lapse rate: 0.228  test lapse rate: 0.300
 
-[leakage audit]
-                          version  mean_ap       std_ap
-                  with both leaks 1.000000 1.110223e-16
-      with member_lapse_rate only 0.791221 2.527379e-02
-      with exit_survey_score only 1.000000 0.000000e+00
-leaks removed (final feature set) 0.532627 2.268744e-02
+[leakage detection, dev rows only]
+lapsed                0    1
+exit_survey_score           
+0                  7827    0
+1                     0  478
+2                     0  447
+3                     0  431
+4                     0  488
+5                     0  469
+                            members
+distinct_values_per_member         
+1                              2793
+ members  correlation  share_exactly_equal
+    2793       0.9492               0.7436
+
+[leakage audit: logistic regression AP, chronological CV]
+                            version  mean_ap  std_ap
+            exit_survey_score alone   1.0000  0.0000
+            member_lapse_rate alone   0.6601  0.0326
+        final features + both leaks   1.0000  0.0000
+ final features + exit_survey_score   1.0000  0.0000
+ final features + member_lapse_rate   0.7912  0.0253
+final features (both leaks removed)   0.5326  0.0227
 
 [cross-validated comparison]
                        average_precision         roc_auc        
@@ -156,4 +173,4 @@ tenure_bucket=established (6-24mo) 3831 0.256   0.533           441             
   "test_ap_gradient_boosted_trees": 0.5699843072682829
 }
 
-Done. Tables in reports/tables/, figures in reports/figures/.
+Done. Tables in C:\Users\aseel\wadi-renewal-capstone\reports\tables, figures in C:\Users\aseel\wadi-renewal-capstone\reports\figures.

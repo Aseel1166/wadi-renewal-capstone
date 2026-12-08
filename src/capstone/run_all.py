@@ -63,13 +63,18 @@ def main(argv: list[str] | None = None) -> None:
     print(f"dev lapse rate: {dev[TARGET_COL].mean():.3f}  test lapse rate: {test[TARGET_COL].mean():.3f}")
 
     # --- 4. Leakage audit ---
-    exit_survey_crosstab = leakage_audit.detect_exit_survey_score(df)
-    member_rate_nunique = leakage_audit.detect_member_lapse_rate(df)
+    exit_survey_crosstab = leakage_audit.detect_exit_survey_score(dev)
+    member_rate_nunique = leakage_audit.detect_member_lapse_rate(dev)
+    member_rate_vs_observed = leakage_audit.member_lapse_rate_vs_observed(dev)
     leak_scores = leakage_audit.before_after_scores(dev, args.folds)
     exit_survey_crosstab.to_csv(tables_dir / "leakage_exit_survey_crosstab.csv")
     member_rate_nunique.to_csv(tables_dir / "leakage_member_rate_nunique.csv")
+    member_rate_vs_observed.to_csv(tables_dir / "leakage_member_rate_vs_observed.csv", index=False)
     leak_scores.to_csv(tables_dir / "leakage_before_after.csv", index=False)
-    print("\n[leakage audit]"); print(leak_scores.to_string(index=False))
+    print("\n[leakage detection, dev rows only]")
+    print(exit_survey_crosstab.to_string()); print(member_rate_nunique.to_string())
+    print(member_rate_vs_observed.to_string(index=False))
+    print("\n[leakage audit: logistic regression AP, chronological CV]"); print(leak_scores.to_string(index=False))
 
     # --- 5. Model comparison (chronological CV) ---
     cv_results = cv.run_cv(dev, args.folds)
