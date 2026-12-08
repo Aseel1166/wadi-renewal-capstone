@@ -20,11 +20,11 @@ distinct_values_per_member
 [leakage audit: logistic regression AP, chronological CV]
                             version  mean_ap  std_ap
             exit_survey_score alone   1.0000  0.0000
-            member_lapse_rate alone   0.6601  0.0326
+            member_lapse_rate alone   0.6601  0.0364
         final features + both leaks   1.0000  0.0000
  final features + exit_survey_score   1.0000  0.0000
- final features + member_lapse_rate   0.7912  0.0253
-final features (both leaks removed)   0.5326  0.0227
+ final features + member_lapse_rate   0.7912  0.0283
+final features (both leaks removed)   0.5326  0.0254
 
 [cross-validated comparison]
                        average_precision         roc_auc        
@@ -64,6 +64,12 @@ majority_no_action                0.2304  0.0295  0.5000  0.0000
     "false_alarms": 101
   }
 }
+
+[decision value on validation rows (out-of-fold)]
+                          policy fold    n  coverage  n_called  net_value_sar  recall_of_lapsers  false_alarms
+call nobody (no-action baseline)  all 8353  0.000000         0            0.0           0.000000             0
+card rule (visits_last_30d <= 3)  all 8353  0.121992      1019        45325.0           0.244686           547
+       logistic regression at p*  all 8353  0.200048      1671        92025.0           0.462416           779
 
 [slice report]
                              slice    n  rate  recall  false_alarms  average_precision

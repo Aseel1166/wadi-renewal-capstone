@@ -95,22 +95,17 @@ def main(argv: list[str] | None = None) -> None:
     test_policy = threshold.evaluate_policy(test[TARGET_COL].to_numpy(), test_proba_linear, thr_info["chosen_threshold"])
 
     rule_predict = baselines.fit_rule(dev, dev[TARGET_COL])
-    rule_scores_test = rule_predict(test)
-    rule_called_test = rule_scores_test >= 1
-    rule_values_test = threshold.row_value(test[TARGET_COL].to_numpy())
-    rule_policy_test = {
-        "coverage": float(rule_called_test.mean()),
-        "n_called": int(rule_called_test.sum()),
-        "net_value_sar": float(rule_values_test[rule_called_test].sum()),
-        "recall_of_lapsers": float(
-            test[TARGET_COL].to_numpy()[rule_called_test].sum() / test[TARGET_COL].sum()
-        ),
-        "false_alarms": int(((rule_called_test) & (test[TARGET_COL].to_numpy() == 0)).sum()),
-    }
+    rule_policy_test = threshold.evaluate_calls(test[TARGET_COL].to_numpy(), rule_predict(test) >= 1)
 
     threshold_summary = {**thr_info, "dev_oof_policy": dev_policy, "test_policy": test_policy, "test_rule_policy": rule_policy_test}
     (tables_dir / "threshold_summary.json").write_text(json.dumps(threshold_summary, indent=2))
     print("\n[threshold]"); print(json.dumps(threshold_summary, indent=2))
+
+    # --- 2./6. Decision value of the baselines and the model on the validation rows ---
+    validation_decisions = threshold.validation_decision_table(oof, thr_info["chosen_threshold"])
+    validation_decisions.to_csv(tables_dir / "validation_decisions.csv", index=False)
+    print("\n[decision value on validation rows (out-of-fold)]")
+    print(validation_decisions[validation_decisions["fold"] == "all"].to_string(index=False))
 
     # --- 7. Error analysis by slice + one tested change ---
     slice_report = slices.full_slice_report(oof, thr_info["chosen_threshold"])

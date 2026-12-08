@@ -142,3 +142,24 @@ def save_pr_and_calibration_plots(
     fig.tight_layout()
     fig.savefig(figures_dir / "calibration.png", dpi=150)
     plt.close(fig)
+
+
+def validation_decision_table(oof: pd.DataFrame, thr: float) -> pd.DataFrame:
+    """Decision value of each policy on the same out-of-fold validation rows, per fold
+    and in total: call nobody (no-action baseline), the card rule, and the model at p*."""
+    from capstone.baselines import RULE_VISITS_THRESHOLD
+
+    policies = {
+        "call nobody (no-action baseline)": np.zeros(len(oof), dtype=bool),
+        f"card rule (visits_last_30d <= {RULE_VISITS_THRESHOLD})": (oof["visits_last_30d"] <= RULE_VISITS_THRESHOLD).to_numpy(),
+        "logistic regression at p*": (oof["proba"] >= thr).to_numpy(),
+    }
+    rows = []
+    y = oof["y_true"].to_numpy()
+    folds = oof["fold"].to_numpy()
+    for name, called in policies.items():
+        for fold in np.unique(folds):
+            m = folds == fold
+            rows.append({"policy": name, "fold": int(fold), "n": int(m.sum()), **evaluate_calls(y[m], called[m])})
+        rows.append({"policy": name, "fold": "all", "n": len(y), **evaluate_calls(y, called)})
+    return pd.DataFrame(rows)

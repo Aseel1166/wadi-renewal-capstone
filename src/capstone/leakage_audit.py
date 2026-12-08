@@ -65,7 +65,7 @@ def _cv_average_precision(
         pipe.fit(train_df, train_df[TARGET_COL])
         proba = pipe.predict_proba(val_df)[:, 1]
         aps.append(average_precision_score(val_df[TARGET_COL], proba))
-    return {"mean_ap": round(float(np.mean(aps)), 4), "std_ap": round(float(np.std(aps)), 4)}
+    return {"mean_ap": round(float(np.mean(aps)), 4), "std_ap": round(float(np.std(aps, ddof=1)), 4)}
 
 
 def before_after_scores(dev: pd.DataFrame, n_folds: int = N_FOLDS) -> pd.DataFrame:
