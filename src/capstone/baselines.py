@@ -4,7 +4,8 @@ compare all four on identical folds.
 - Majority / no-action: scores every row with the training fold's positive rate. Ranking
   it is meaningless (every row ties), so its ranking score is just the base rate; its
   decision is "call nobody," the zero-action reference point for the cost comparison.
-- Card rule, chosen from dev-set exploration (see reports/tables/rule_exploration.csv):
+- Card rule, chosen from dev-set exploration (capstone.experiments.rule_exploration,
+  written to reports/tables/rule_exploration.csv):
   flag a member if they visited the club 3 times or fewer in the last 30 days. That
   group is ~12% of dev rows and lapses at roughly twice the base rate.
 """

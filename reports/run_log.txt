@@ -111,6 +111,45 @@ tenure_bucket=established (6-23mo)                        0.254                 
                        club=WADI-H                        0.179                         0.192                      0.374                       0.411                             81.0                              84.0                            7975.0                             8900.0
                        club=WADI-I                        0.266                         0.272                      0.570                       0.578                            126.0                             130.0                           16100.0                            16250.0
 
+[rule_exploration]
+                rule  share_flagged  lapse_rate_flagged  lift_vs_base
+visits_last_30d <= 0          0.005               0.481          2.11
+visits_last_30d <= 1          0.033               0.514          2.25
+visits_last_30d <= 2          0.071               0.470          2.06
+visits_last_30d <= 3          0.122               0.455          2.00
+visits_last_30d <= 4          0.175               0.440          1.93
+visits_last_30d <= 5          0.235               0.416          1.82
+visits_last_30d <= 6          0.290               0.400          1.76
+visits_last_30d <= 7          0.349               0.378          1.65
+visits_last_30d <= 8          0.409               0.362          1.59
+
+[hgb_configurations]
+                  configuration  learning_rate  max_leaf_nodes  max_iter  l2_regularization  min_samples_leaf  mean_ap  std_ap  mean_roc_auc
+               sklearn defaults           0.10            31.0     100.0                0.0              20.0   0.4746  0.0507        0.7554
+                shallower trees           0.10             7.0     100.0                0.0              20.0   0.5096  0.0347        0.7744
+            lower learning rate           0.03             7.0     300.0                0.0              20.0   0.5095  0.0336        0.7754
+ final (+ L2 and larger leaves)           0.03             7.0     300.0                1.0              50.0   0.5085  0.0344        0.7749
+logistic regression (reference)            NaN             NaN       NaN                NaN               NaN   0.5326  0.0254        0.7893
+
+[feature_ablation]
+           feature_set  mean_ap  std_ap  mean_roc_auc
+        final features   0.5326  0.0254        0.7893
+           without age   0.5025  0.0269        0.7711
+without payment_method   0.5181  0.0228        0.7781
+without joined_channel   0.5102  0.0264        0.7744
+
+[visits_trend_experiment]
+   feature_set  oof_ap_overall  monthly_recall_at_p*
+final features          0.5302                 0.214
++ visits_trend          0.5302                 0.214
+
+[visits_correlation_by_plan]
+     plan      n  lapse_rate  corr_visits_last_30d_vs_lapsed
+   annual 2584.0       0.220                          -0.281
+  monthly 2530.0       0.182                          -0.278
+quarterly 2539.0       0.187                          -0.284
+  student 2487.0       0.324                          -0.364
+
 [paired comparison, held-out test block]
 {
   "point_estimate": -0.018527403957484423,
@@ -122,4 +161,4 @@ tenure_bucket=established (6-23mo)                        0.254                 
   "test_ap_gradient_boosted_trees": 0.5699843072682829
 }
 
-Done. Tables in C:\Users\aseel\wadi-renewal-capstone\reports\tables, figures in C:\Users\aseel\wadi-renewal-capstone\reports\figures.
+Done. Tables in reports/tables, figures in reports/figures.

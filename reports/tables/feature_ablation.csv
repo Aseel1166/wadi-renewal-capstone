@@ -1,0 +1,5 @@
+feature_set,mean_ap,std_ap,mean_roc_auc
+final features,0.5326,0.0254,0.7893
+without age,0.5025,0.0269,0.7711
+without payment_method,0.5181,0.0228,0.7781
+without joined_channel,0.5102,0.0264,0.7744

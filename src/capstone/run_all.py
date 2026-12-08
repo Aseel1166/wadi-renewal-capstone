@@ -24,7 +24,7 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import average_precision_score
 
-from capstone import baselines, compare, cv, leakage_audit, slices, threshold
+from capstone import baselines, compare, cv, experiments, leakage_audit, slices, threshold
 from capstone.data import N_FOLDS, TARGET_COL, TEST_START, dev_test_split, load
 from capstone.models import make_hgb_pipeline, make_linear_pipeline
 
@@ -124,6 +124,18 @@ def main(argv: list[str] | None = None) -> None:
     print("\n[weakest-slice experiment: effect of per-plan capacity on every slice]")
     print(policy_experiment.to_string(index=False))
 
+    # --- Supporting experiments quoted in the README (dev rows, same folds) ---
+    supporting = {
+        "rule_exploration": experiments.rule_exploration(dev),
+        "hgb_configurations": experiments.hgb_configurations(dev, args.folds),
+        "feature_ablation": experiments.feature_ablation(dev, args.folds),
+        "visits_trend_experiment": experiments.visits_trend_experiment(dev, thr_info["chosen_threshold"], args.folds),
+        "visits_correlation_by_plan": experiments.visits_correlation_by_plan(dev),
+    }
+    for name, table in supporting.items():
+        table.to_csv(tables_dir / f"{name}.csv", index=False)
+        print(f"\n[{name}]"); print(table.to_string(index=False))
+
     # --- 8. Paired comparison with uncertainty (challenger vs baseline, held-out test) ---
     final_hgb = clone(make_hgb_pipeline())
     final_hgb.fit(dev, dev[TARGET_COL])
@@ -136,7 +148,13 @@ def main(argv: list[str] | None = None) -> None:
     (tables_dir / "comparison.json").write_text(json.dumps(comparison, indent=2))
     print("\n[paired comparison, held-out test block]"); print(json.dumps(comparison, indent=2))
 
-    print(f"\nDone. Tables in {tables_dir}, figures in {figures_dir}.")
+    def _rel(path: Path) -> str:
+        try:
+            return path.resolve().relative_to(ROOT).as_posix()
+        except ValueError:
+            return str(path)
+
+    print(f"\nDone. Tables in {_rel(tables_dir)}, figures in {_rel(figures_dir)}.")
 
 
 if __name__ == "__main__":
