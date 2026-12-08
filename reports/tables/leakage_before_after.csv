@@ -1,0 +1,5 @@
+version,mean_ap,std_ap
+with both leaks,1.0,0.0
+with member_lapse_rate only,0.7923349673725257,0.02480605639922227
+with exit_survey_score only,1.0,0.0
+leaks removed (final feature set),0.5321592329352,0.023748390077413445

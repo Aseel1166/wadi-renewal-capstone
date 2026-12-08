@@ -1,0 +1,17 @@
+slice,n,rate,recall,false_alarms,average_precision
+plan=annual,2161,0.218,0.463,229,0.468
+plan=monthly,2115,0.191,0.218,72,0.474
+plan=quarterly,2130,0.189,0.382,141,0.488
+plan=student,2044,0.327,0.655,350,0.624
+tenure_bucket=new (<6mo),543,0.315,0.468,82,0.545
+tenure_bucket=established (6-24mo),3882,0.256,0.532,444,0.561
+tenure_bucket=veteran (>24mo),4025,0.194,0.371,266,0.485
+club=WADI-A,917,0.2,0.361,55,0.497
+club=WADI-B,1048,0.231,0.525,138,0.539
+club=WADI-C,897,0.172,0.364,52,0.495
+club=WADI-D,862,0.277,0.49,84,0.584
+club=WADI-E,895,0.188,0.423,63,0.505
+club=WADI-F,928,0.239,0.459,95,0.517
+club=WADI-G,937,0.269,0.508,101,0.505
+club=WADI-H,902,0.237,0.36,78,0.5
+club=WADI-I,1064,0.256,0.566,126,0.616

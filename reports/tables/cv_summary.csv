@@ -1,0 +1,7 @@
+,average_precision,average_precision,roc_auc,roc_auc
+,mean,std,mean,std
+candidate,,,,
+card_rule_low_visits,0.2868,0.0339,0.5797,0.0078
+gradient_boosted_trees,0.5097,0.0356,0.7755,0.0176
+logistic_regression,0.5322,0.0266,0.7894,0.0131
+majority_no_action,0.2303,0.0292,0.5,0.0

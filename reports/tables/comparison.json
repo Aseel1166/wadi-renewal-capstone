@@ -1,0 +1,9 @@
+{
+  "point_estimate": -0.019536351037092614,
+  "ci_low": -0.032261204110908874,
+  "ci_high": -0.006837075068773978,
+  "min_worthwhile_effect": 0.02,
+  "verdict": "keep baseline",
+  "test_ap_logistic_regression": 0.5885117112257673,
+  "test_ap_gradient_boosted_trees": 0.5689753601886747
+}

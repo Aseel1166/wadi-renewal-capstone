@@ -1,0 +1,32 @@
+{
+ "wadi_renewals": {
+  "organisation": "Wadi Fitness Clubs, a fictional chain of nine gyms",
+  "question": "Which memberships that end next month will not be renewed?",
+  "decision": "A retention call with an offer costs SAR 25 and keeps a member who would have left one time in four; a lapsed membership loses SAR 600. The team can call a fifth of expiring memberships.",
+  "file": "wadi_renewals.csv",
+  "rows": 12000,
+  "target": "lapsed",
+  "entity": "member_id",
+  "time": "period_end"
+ },
+ "jisr_retests": {
+  "organisation": "Jisr Vehicle Inspection Centres, a fictional operator of seven centres",
+  "question": "Which vehicles booked for inspection next week will fail and need a retest?",
+  "decision": "A pre-inspection checklist sent by a clerk costs SAR 8 and prevents a failure one time in five; a failed inspection costs the centre SAR 90 in lane time. Clerks can reach a third of bookings.",
+  "file": "jisr_retests.csv",
+  "rows": 11000,
+  "target": "failed",
+  "entity": "vehicle_id",
+  "time": "inspection_date"
+ },
+ "itqan_completions": {
+  "organisation": "Dar Al-Itqan Training Institute, a fictional provider of short professional courses",
+  "question": "Which enrolments starting next month will be dropped before the course ends?",
+  "decision": "A call from an adviser costs SAR 30 and keeps a learner who would have dropped one time in three; a dropped enrolment loses SAR 900 in fees and a seat. Advisers can call a quarter of enrolments.",
+  "file": "itqan_completions.csv",
+  "rows": 10000,
+  "target": "dropped",
+  "entity": "learner_id",
+  "time": "start_date"
+ }
+}

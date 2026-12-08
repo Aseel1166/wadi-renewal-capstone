@@ -1,0 +1,76 @@
+{
+  "global_threshold": [
+    {
+      "slice": "overall",
+      "n": 8450,
+      "coverage": 0.2,
+      "net_value_sar": 92450.0,
+      "recall": 0.461
+    },
+    {
+      "slice": "plan=annual",
+      "n": 2161,
+      "coverage": 0.207,
+      "net_value_sar": 21525.0,
+      "recall": 0.463
+    },
+    {
+      "slice": "plan=monthly",
+      "n": 2115,
+      "coverage": 0.076,
+      "net_value_sar": 9200.0,
+      "recall": 0.218
+    },
+    {
+      "slice": "plan=quarterly",
+      "n": 2130,
+      "coverage": 0.138,
+      "net_value_sar": 15725.0,
+      "recall": 0.382
+    },
+    {
+      "slice": "plan=student",
+      "n": 2044,
+      "coverage": 0.386,
+      "net_value_sar": 46000.0,
+      "recall": 0.655
+    }
+  ],
+  "per_plan_relative_threshold": [
+    {
+      "slice": "overall",
+      "n": 8450,
+      "coverage": 0.2,
+      "net_value_sar": 89725.0,
+      "recall": 0.452
+    },
+    {
+      "slice": "plan=annual",
+      "n": 2161,
+      "coverage": 0.2,
+      "net_value_sar": 20525.0,
+      "recall": 0.444
+    },
+    {
+      "slice": "plan=monthly",
+      "n": 2115,
+      "coverage": 0.2,
+      "net_value_sar": 19575.0,
+      "recall": 0.499
+    },
+    {
+      "slice": "plan=quarterly",
+      "n": 2130,
+      "coverage": 0.2,
+      "net_value_sar": 18450.0,
+      "recall": 0.481
+    },
+    {
+      "slice": "plan=student",
+      "n": 2044,
+      "coverage": 0.2,
+      "net_value_sar": 31175.0,
+      "recall": 0.413
+    }
+  ]
+}
