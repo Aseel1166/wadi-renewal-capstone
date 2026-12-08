@@ -140,6 +140,14 @@ Both curves use out-of-fold predictions on the dev set (each row scored by a mod
 never saw it in training), so the threshold below is chosen without looking at the test
 block.
 
+**Reading the calibration plot:** the points follow the diagonal closely but sit slightly
+above it. The model under-predicts a little: mean predicted probability is 0.212 against
+an observed lapse rate of 0.231 (Brier score 0.143), with the largest gap in the middle
+bins (predicted ≈0.18, observed ≈0.22). This fits the rising lapse rate over time, since
+each fold trains on earlier, lower-rate periods. It does not change the decision here,
+because capacity, not break-even, sets `p*` (below). It is one more reason to refresh
+the model and threshold regularly (§9).
+
 - **Break-even probability:** a call only has positive expected value if
   `0.25 × 600 × p − 25 > 0`, so `p > 25 / 150 ≈ 0.167`.
 - **Capacity:** the top 20% of out-of-fold dev rows by predicted probability lie above
@@ -308,6 +316,6 @@ uv run python -m capstone.run_all --threshold 0.25 --out-dir runs/threshold_025
 capacity)`. Each run records its settings in `tables/run_settings.json`. `runs/` is
 git-ignored.
 
-**Environment:** Python ≥3.11. Dependencies are pinned in `pyproject.toml` and locked in
+**Environment:** Python 3.11 (pinned in `.python-version`, so `uv` picks the same interpreter). Dependencies are pinned in `pyproject.toml` and locked in
 `uv.lock` (pandas 2.2.3, scikit-learn 1.5.2, scipy 1.14.1, matplotlib 3.9.2; pytest 8.3.3
 for tests). `uv sync` reproduces that exact environment from the lock file.
