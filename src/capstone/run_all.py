@@ -24,7 +24,7 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import average_precision_score
 
-from capstone import baselines, compare, cv, experiments, leakage_audit, slices, threshold
+from capstone import baselines, compare, cv, dashboard, experiments, leakage_audit, slices, threshold
 from capstone.data import N_FOLDS, TARGET_COL, TEST_START, dev_test_split, load
 from capstone.models import make_hgb_pipeline, make_linear_pipeline
 
@@ -43,6 +43,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="force a fixed operating probability instead of max(break-even, capacity)")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "reports",
                         help="where tables/ and figures/ are written (default: reports/)")
+    parser.add_argument("--open", action="store_true",
+                        help="open the interactive dashboard in the browser when the run finishes")
     return parser.parse_args(argv)
 
 
@@ -148,6 +150,17 @@ def main(argv: list[str] | None = None) -> None:
     (tables_dir / "comparison.json").write_text(json.dumps(comparison, indent=2))
     print("\n[paired comparison, held-out test block]"); print(json.dumps(comparison, indent=2))
 
+    # --- Interactive dashboard (one self-contained HTML file) ---
+    dashboard_path = dashboard.write(
+        dashboard.build_payload(
+            settings=settings, df=df, dev=dev, test=test,
+            exit_survey_crosstab=exit_survey_crosstab, member_rate_vs_observed=member_rate_vs_observed,
+            leak_scores=leak_scores, cv_results=cv_results, oof=oof, thr_info=thr_info,
+            test_proba=test_proba_linear, supporting=supporting, comparison=comparison,
+        ),
+        args.out_dir / "dashboard.html",
+    )
+
     def _rel(path: Path) -> str:
         try:
             return path.resolve().relative_to(ROOT).as_posix()
@@ -155,6 +168,9 @@ def main(argv: list[str] | None = None) -> None:
             return str(path)
 
     print(f"\nDone. Tables in {_rel(tables_dir)}, figures in {_rel(figures_dir)}.")
+    print(f"Dashboard: {_rel(dashboard_path)}  (open it with: uv run python -m capstone.dashboard)")
+    if args.open:
+        dashboard.open_in_browser(dashboard_path)
 
 
 if __name__ == "__main__":

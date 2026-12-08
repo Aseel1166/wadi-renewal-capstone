@@ -215,14 +215,14 @@ recall, false alarms and net value for all 16 slices under both policies):
 | **Overall** | 46.2% | 45.3% | SAR 92,025 | SAR 89,300 |
 | plan=annual | 46.7% | 45.0% | 21,600 | 20,800 |
 | **plan=monthly** | **21.4%** | **48.8%** | 8,975 | 18,925 |
-| plan=quarterly | 39.0% | 49.2% | 16,125 | 19,025 |
+| plan=quarterly | 39.0% | 49.3% | 16,125 | 19,025 |
 | plan=student | 65.5% | 41.1% | 45,325 | 30,550 |
 | tenure new | 48.0% | 48.0% | 6,075 | 6,175 |
 | tenure established | 52.9% | 51.9% | 53,475 | 51,825 |
 | tenure veteran | 38.2% | 37.1% | 32,475 | 31,300 |
 | clubs (range of change) | | −5.5 to +3.7 pts | | −1,625 to +925 per club |
 
-Monthly recall more than doubles (21.4% → 48.8%) and quarterly improves (39.0% → 49.2%).
+Monthly recall more than doubles (21.4% → 48.8%) and quarterly improves (39.0% → 49.3%).
 In exchange, student recall falls by over a third (65.5% → 41.1%). Tenure slices move by
 about one point at most, and clubs by a few points either way. Overall net value drops
 3.0% (SAR 92,025 → 89,300, −2,725). **Verdict:** I kept the global threshold as the
@@ -301,6 +301,22 @@ in `capstone.data.SEED`) is used everywhere randomness appears (model fitting an
 reproduces the exact numbers in this file. `reports/run_log.txt` is the console output
 of that run.
 
+**Interactive dashboard.** `run_all` also writes `reports/dashboard.html`: one
+self-contained page (no server, no internet, Arabic and English) that walks through all
+nine requirements with the charts and tables above. Open it with:
+
+```
+uv run python -m capstone.dashboard
+```
+
+It embeds the out-of-fold dev predictions and the test-block predictions, so moving the
+capacity or threshold sliders recomputes coverage, recall, false alarms, net value, the
+slice table and the per-plan experiment instantly, with the same rules as
+`capstone.threshold`. A slider setting is a what-if. The official numbers are the ones
+at the original settings, and the page marks any other setting as a what-if. A setting
+can also be opened from the address, e.g. `dashboard.html?capacity=30`,
+`?threshold=0.25` or `?lang=en`.
+
 **What-if reruns.** The split, number of folds, capacity and threshold can be changed
 from the command line. Use `--out-dir` so the committed results in `reports/` are not
 overwritten:
@@ -310,6 +326,7 @@ uv run python -m capstone.run_all --test-start 2026-03-01 --out-dir runs/split_m
 uv run python -m capstone.run_all --folds 3 --out-dir runs/three_folds
 uv run python -m capstone.run_all --capacity 0.30 --out-dir runs/capacity_30
 uv run python -m capstone.run_all --threshold 0.25 --out-dir runs/threshold_025
+uv run python -m capstone.dashboard runs/split_march/dashboard.html
 ```
 
 `--threshold` forces a fixed operating probability instead of `max(break-even,

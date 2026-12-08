@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wadi renewal capstone · results</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --text: #191919;
+  --text-2: #5f6368;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --ring: rgba(11,11,11,0.10);
+  --accent-wash: #eef5fd;
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --s4: #f2a600;
+  --muted-mark: #c9ced6;
+  --good-text: #006c10;
+  --bad-text: #b3261e;
+  --good-wash: #e8f5ea;
+  --bad-wash: #fdecea;
+  --warn-wash: #fff6e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --ring: rgba(255,255,255,0.10);
+    --accent-wash: #16263a;
+    --s1: #338ced;
+    --s2: #e76624;
+    --s3: #00a888;
+    --s4: #d28e05;
+    --muted-mark: #4a4f57;
+    --good-text: #53c556;
+    --bad-text: #f28b82;
+    --good-wash: #15301a;
+    --bad-wash: #3a1a18;
+    --warn-wash: #3a2f12;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--text);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
+header.top {
+  position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--page) 92%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--grid);
+}
+.top-inner { max-width: 1120px; margin: 0 auto; padding: 10px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.brand { font-weight: 650; font-size: 16px; margin-inline-end: auto; }
+.brand small { display: block; font-weight: 400; color: var(--text-2); font-size: 12px; }
+nav.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+nav.chips a {
+  text-decoration: none; color: var(--text-2); font-size: 13px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--grid); background: var(--surface);
+}
+nav.chips a:hover { color: var(--text); border-color: var(--axis); }
+button, select, input { font: inherit; color: inherit; }
+.btn {
+  border: 1px solid var(--grid); background: var(--surface); border-radius: 8px; padding: 5px 12px; cursor: pointer;
+}
+.btn:hover { border-color: var(--axis); }
+
+.hero { padding: 36px 0 12px; }
+.hero h1 { font-size: 28px; margin: 0 0 6px; font-weight: 650; }
+.hero p.lead { color: var(--text-2); margin: 0; max-width: 760px; }
+
+.controls {
+  position: sticky; top: 58px; z-index: 15; margin: 18px 0 8px; background: var(--surface);
+  border: 1px solid var(--grid); border-radius: 14px; padding: 14px 18px; display: grid;
+  grid-template-columns: 1.2fr 1.4fr auto; gap: 18px; align-items: center;
+  box-shadow: 0 6px 24px -18px rgba(0,0,0,.35);
+}
+.controls label { display: block; font-size: 13px; color: var(--text-2); }
+.controls .val { font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+.controls input[type=range] { width: 100%; accent-color: var(--s1); }
+.mode { display: flex; gap: 10px; font-size: 13px; margin-bottom: 2px; flex-wrap: wrap; }
+.mode label { display: inline-flex; gap: 4px; align-items: center; color: var(--text); }
+.whatif {
+  font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--warn-wash); color: var(--text);
+  display: none; white-space: nowrap;
+}
+.whatif.on { display: inline-block; }
+
+.tiles { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 12px; margin: 14px 0 6px; }
+.tile { background: var(--surface); border: 1px solid var(--grid); border-radius: 14px; padding: 14px 16px; }
+.tile .lbl { font-size: 13px; color: var(--text-2); }
+.tile .v { font-size: 26px; font-weight: 650; margin-top: 2px; unicode-bidi: plaintext; display: inline-block; }
+.tile.big .v { font-size: 48px; line-height: 1.1; }
+.tile .sub { font-size: 12.5px; color: var(--text-2); }
+.delta-good { color: var(--good-text); font-weight: 600; }
+.delta-bad { color: var(--bad-text); font-weight: 600; }
+
+section.req { margin-top: 34px; }
+.req-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 10px; }
+.req-no {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-wash); color: var(--s1); font-weight: 700; font-size: 14px;
+}
+.req-head h2 { margin: 0; font-size: 20px; font-weight: 650; }
+.req-head .req-tag { color: var(--text-2); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 14px; padding: 16px 18px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+.card .note { color: var(--text-2); font-size: 13px; margin: 0 0 8px; }
+.kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.kv div { background: var(--page); border-radius: 10px; padding: 10px 12px; }
+.kv b { display: block; font-size: 12.5px; color: var(--text-2); font-weight: 500; }
+.callout { border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+.callout.good { background: var(--good-wash); }
+.callout.bad { background: var(--bad-wash); }
+.callout.info { background: var(--accent-wash); }
+.icon { font-weight: 700; margin-inline-end: 6px; }
+
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.t th, table.t td { padding: 7px 8px; border-bottom: 1px solid var(--grid); text-align: start; }
+table.t th { color: var(--text-2); font-weight: 500; font-size: 12.5px; }
+table.t td.n, table.t th.n { text-align: end; font-variant-numeric: tabular-nums; direction: ltr; }
+table.t tr.hl td { background: var(--accent-wash); font-weight: 600; }
+details { margin-top: 8px; }
+details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+
+.chart { width: 100%; direction: ltr; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-2); font-size: 11.5px; font-family: inherit; unicode-bidi: plaintext; }
+.chart text.ink { fill: var(--text); }
+.chart text.strong { fill: var(--text); font-weight: 600; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); margin: 2px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.legend i.line { height: 2px; border-radius: 2px; width: 16px; }
+.hit { cursor: default; }
+.hit:hover, .hit:focus { opacity: .82; outline: none; }
+
+#tip {
+  position: fixed; pointer-events: none; z-index: 50; background: var(--surface); color: var(--text);
+  border: 1px solid var(--grid); border-radius: 10px; padding: 8px 10px; font-size: 12.5px;
+  box-shadow: 0 8px 28px -12px rgba(0,0,0,.4); display: none; min-width: 120px; direction: ltr;
+}
+#tip .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#tip .row b { font-size: 13.5px; }
+#tip .key { width: 12px; height: 2px; border-radius: 2px; display: inline-block; margin-inline-end: 6px; }
+#tip .head { color: var(--text-2); margin-bottom: 4px; }
+
+pre.cmd {
+  direction: ltr; text-align: left; background: var(--page); border: 1px solid var(--grid); border-radius: 10px;
+  padding: 10px 12px; font-size: 13px; overflow-x: auto; margin: 6px 0;
+}
+ul.clean { margin: 6px 0 0; padding-inline-start: 18px; }
+ul.clean li { margin: 4px 0; }
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+footer { color: var(--text-2); font-size: 12.5px; margin-top: 40px; }
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .tile.big { grid-column: 1 / -1; }
+  .grid2, .grid3, .kv { grid-template-columns: 1fr; }
+  .controls { grid-template-columns: 1fr; position: static; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><span data-i="brand"></span><small data-i="brand_sub"></small></div>
+    <nav class="chips" id="nav"></nav>
+    <button class="btn" id="lang" type="button"></button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1 data-i="title"></h1>
+    <p class="lead" data-i="lead"></p>
+  </div>
+
+  <div class="controls" id="controls">
+    <div>
+      <label><span data-i="ctl_capacity"></span>: <span class="val" id="capVal"></span></label>
+      <input type="range" id="cap" min="5" max="60" step="1">
+    </div>
+    <div>
+      <div class="mode">
+        <label><input type="radio" name="mode" value="auto" checked> <span data-i="ctl_auto"></span></label>
+        <label><input type="radio" name="mode" value="manual"> <span data-i="ctl_manual"></span></label>
+      </div>
+      <label><span data-i="ctl_threshold"></span>: <span class="val" id="thrVal"></span></label>
+      <input type="range" id="thr" min="0.05" max="0.90" step="0.005" disabled>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+      <button class="btn" id="reset" type="button" data-i="ctl_reset"></button>
+      <span class="whatif" id="whatif" data-i="ctl_whatif"></span>
+    </div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+  <p class="note" style="color:var(--text-2);font-size:13px;margin:4px 0 0" data-i="tiles_note"></p>
+
+  <section class="req" id="s1">
+    <div class="req-head"><span class="req-no">1</span><h2 data-i="s1_h"></h2><span class="req-tag" data-i="s1_tag"></span></div>
+    <div class="card">
+      <div class="kv" id="framing"></div>
+      <h3 style="margin-top:16px" data-i="s1_split"></h3>
+      <p class="note" data-i="s1_split_note"></p>
+      <div class="chart" id="chSplit"></div>
+    </div>
+  </section>
+
+  <section class="req" id="s2">
+    <div class="req-head"><span class="req-no">2</span><h2 data-i="s2_h"></h2><span class="req-tag" data-i="s2_tag"></span></div>
+    <div class="card">
+      <p class="note" data-i="s2_note"></p>
+      <div id="tblBaselines"></div>
+      <div class="callout info" id="ruleWhy"></div>
+    </div>
+  </section>
+
+  <section class="req" id="s3">
+    <div class="req-head"><span class="req-no">3</span><h2 data-i="s3_h"></h2><span class="req-tag" data-i="s3_tag"></span></div>
+    <div class="grid2">
+      <div class="card">
+        <h3 data-i="s3_pipe"></h3>
+        <ul class="clean" id="pipeList"></ul>
+      </div>
+      <div class="card">
+        <h3 data-i="s3_folds"></h3>
+        <p class="note" data-i="s3_folds_note"></p>
+        <div class="legend" id="lgFolds"></div>
+        <div class="chart" id="chFolds"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="req" id="s4">
+    <div class="req-head"><span class="req-no">4</span><h2 data-i="s4_h"></h2><span class="req-tag" data-i="s4_tag"></span></div>
+    <div class="grid2">
+      <div class="card" id="leakEvidence"></div>
+      <div class="card">
+        <h3 data-i="s4_chart"></h3>
+        <p class="note" data-i="s4_chart_note"></p>
+        <div class="chart" id="chLeak"></div>
+        <details><summary data-i="show_table"></summary><div id="tblLeak"></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="req" id="s5">
+    <div class="req-head"><span class="req-no">5</span><h2 data-i="s5_h"></h2><span class="req-tag" data-i="s5_tag"></span></div>
+    <div class="grid2">
+      <div class="card">
+        <h3 data-i="s5_mean"></h3>
+        <p class="note" data-i="s5_mean_note"></p>
+        <div class="chart" id="chModels"></div>
+        <details><summary data-i="show_table"></summary><div id="tblModels"></div></details>
+      </div>
+      <div class="card">
+        <h3 data-i="s5_folds"></h3>
+        <p class="note" data-i="s5_folds_note"></p>
+        <div class="legend" id="lgModelFolds"></div>
+        <div class="chart" id="chModelFolds"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3 data-i="s5_hgb"></h3>
+      <p class="note" data-i="s5_hgb_note"></p>
+      <div id="tblHgb"></div>
+    </div>
+  </section>
+
+  <section class="req" id="s6">
+    <div class="req-head"><span class="req-no">6</span><h2 data-i="s6_h"></h2><span class="req-tag" data-i="s6_tag"></span></div>
+    <div class="card">
+      <h3 data-i="s6_rule"></h3>
+      <p class="note" id="thrExplain"></p>
+      <div id="tblPolicy"></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card">
+        <h3 data-i="s6_value"></h3>
+        <p class="note" data-i="s6_value_note"></p>
+        <div class="chart" id="chValue"></div>
+      </div>
+      <div class="card">
+        <h3 data-i="s6_pr"></h3>
+        <p class="note" data-i="s6_pr_note"></p>
+        <div class="chart" id="chPR"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3 data-i="s6_cal"></h3>
+      <div class="grid2">
+        <div class="chart" id="chCal"></div>
+        <div id="calText"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="req" id="s7">
+    <div class="req-head"><span class="req-no">7</span><h2 data-i="s7_h"></h2><span class="req-tag" data-i="s7_tag"></span></div>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+        <h3 style="margin:0" data-i="s7_chart"></h3>
+        <select id="family" class="btn"></select>
+      </div>
+      <p class="note" data-i="s7_note"></p>
+      <div class="legend" id="lgSlices"></div>
+      <div class="chart" id="chSlices"></div>
+      <details open><summary data-i="show_table"></summary><div id="tblSlices"></div></details>
+      <div class="callout info" id="weakText"></div>
+    </div>
+  </section>
+
+  <section class="req" id="s8">
+    <div class="req-head"><span class="req-no">8</span><h2 data-i="s8_h"></h2><span class="req-tag" data-i="s8_tag"></span></div>
+    <div class="card">
+      <p class="note" data-i="s8_note"></p>
+      <div class="chart" id="chCI"></div>
+      <div id="ciText"></div>
+    </div>
+  </section>
+
+  <section class="req" id="s9">
+    <div class="req-head"><span class="req-no">9</span><h2 data-i="s9_h"></h2><span class="req-tag" data-i="s9_tag"></span></div>
+    <div class="grid3">
+      <div class="card"><h3 data-i="s9_fn"></h3><p class="note" data-i="s9_fn_t"></p></div>
+      <div class="card"><h3 data-i="s9_fp"></h3><p class="note" data-i="s9_fp_t"></p></div>
+      <div class="card"><h3 data-i="s9_min"></h3><p class="note" id="minText"></p></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card"><h3 data-i="s9_limits"></h3><ul class="clean" id="limits"></ul></div>
+      <div class="card">
+        <h3 data-i="s9_repro"></h3>
+        <p class="note" data-i="s9_repro_note"></p>
+        <pre class="cmd">uv sync
+uv run pytest tests/
+uv run python -m capstone.run_all
+uv run python -m capstone.dashboard</pre>
+        <p class="note" data-i="s9_whatif"></p>
+        <pre class="cmd">uv run python -m capstone.run_all --test-start 2026-03-01 --out-dir runs/split_march
+uv run python -m capstone.dashboard runs/split_march/dashboard.html</pre>
+        <p class="note" id="settingsText"></p>
+      </div>
+    </div>
+  </section>
+
+  <footer data-i="footer"></footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const P = /*__PAYLOAD__*/null;
+
+/* ------------------------------------------------------------------ text */
+const T = {
+  ar: {
+    lang_btn: "English", brand: "مشروع وادي", brand_sub: "توقع عدم تجديد العضويات",
+    title: "مين من الأعضاء ما راح يجدد؟ ومين نتصل فيه؟",
+    lead: "لوحة النتائج الكاملة للمشروع، مرتبة حسب المتطلبات التسعة. حرّك الـ capacity أو الـ threshold فوق، وكل الأرقام والرسوم تنحسب من جديد فوراً من توقعات الموديل نفسها.",
+    ctl_capacity: "نسبة الأعضاء اللي نقدر نتصل فيهم (capacity)", ctl_auto: "تلقائي: max(break-even, capacity)",
+    ctl_manual: "يدوي", ctl_threshold: "الـ threshold المستخدم (p*)", ctl_reset: "رجوع للإعدادات الأصلية",
+    ctl_whatif: "سيناريو what-if: الأرقام الرسمية بالإعدادات الأصلية",
+    tiles_note: "الأرقام فوق على فترة الاختبار (test block) اللي ما شافها الموديل أبداً وقت البناء.",
+    t_hero: "صافي التوفير المتوقع على فترة الاختبار", t_hero_sub: "مقابل {v} لقاعدة الزيارات البسيطة",
+    t_calls: "عدد الاتصالات", t_calls_sub: "{p} من العضويات المنتهية",
+    t_recall: "نسبة اللي التقطناهم من اللي ما جددوا", t_recall_sub: "{n} عضو من {m}",
+    t_fa: "اتصالات بدون داعي", t_fa_sub: "أعضاء كانوا بيجددون أصلاً",
+    t_ap: "جودة الترتيب (AP)", t_ap_sub: "مقابل {v} لو اخترنا عشوائياً",
+    s1_h: "تأطير المهمة", s1_tag: "Frame the task",
+    f_decision: "القرار", f_decision_v: "نتصل بالعضو قبل نهاية اشتراكه بعرض استبقاء أو لا",
+    f_target: "الهدف", f_target_v: "lapsed = 1 لو ما جدد",
+    f_unit: "وحدة التنبؤ ولحظته", f_unit_v: "عضوية وحدة قبل period_end، بالمعلومات المتوفرة وقتها بس",
+    f_pop: "المجتمع", f_pop_v: "كل العضويات اللي تنتهي: {n} صف، {m} عضو",
+    f_costs: "التكاليف", f_costs_v: "الاتصال {c} ريال · ينجح مرة من 4 · عدم التجديد يخسرنا {l} ريال · نقدر نتصل بـ {cap}",
+    f_excl: "أعمدة مستبعدة", f_excl_v: "row_id و member_id (معرّفات) · period_end (للتقسيم بس) · exit_survey_score و member_lapse_rate (تسريب)",
+    s1_split: "تقسيم البيانات حسب الزمن", s1_split_note: "فترة التطوير تُستخدم لكل القرارات، وفترة الاختبار تنفتح مرة وحدة في النهاية.",
+    dev: "فترة التطوير (dev)", test: "فترة الاختبار (test)",
+    s2_h: "خطوط الأساس", s2_tag: "Establish baselines",
+    s2_note: "كل السياسات على نفس صفوف التحقق (out-of-fold)، وتتحدث مع الـ capacity والـ threshold.",
+    p_nobody: "لا نتصل بأحد (no-action)", p_rule: "قاعدة: زيارات آخر 30 يوم ≤ {k}", p_model: "الموديل عند p*",
+    col_policy: "السياسة", col_ap: "AP", col_calls: "اتصالات", col_cov: "التغطية", col_recall: "Recall",
+    col_fa: "إنذارات كاذبة", col_value: "صافي القيمة (ريال)", col_rows: "الصفوف",
+    rule_why: "ليش ≤ {k} زيارات؟ لأن هالمجموعة {s} من الأعضاء ونسبة عدم تجديدهم {r} مقابل {b} للكل، يعني الضعف تقريباً. وهي قاعدة يقدر الموظف يطبقها من ورقة مطبوعة.",
+    s3_h: "التجهيز والتحقق", s3_tag: "Prepare and validate",
+    s3_pipe: "الـ pipeline",
+    pipe1: "الأعمدة الرقمية: تعبئة القيم الناقصة بالوسيط ثم توحيد المقياس (StandardScaler).",
+    pipe2: "الأعمدة الفئوية: تعبئة بالقيمة الأكثر تكراراً ثم one-hot encoding.",
+    pipe3: "كل التجهيز يتدرب على صفوف التدريب بس في كل fold، داخل Pipeline واحد.",
+    pipe4: "الـ gradient boosting يتعامل مع القيم الناقصة والفئات بنفسه.",
+    pipe5: "التحقق زمني وما هو عشوائي: كل fold يتدرب على تواريخ قبل تواريخ التحقق، لأن الاستخدام الحقيقي هو توقع الفترة الجاية من اللي قبلها.",
+    pipe6: "التقسيم على التواريخ مو على الصفوف، فما فيه يوم ينقسم بين التدريب والتحقق.",
+    s3_folds: "الـ folds الخمسة (expanding window)", s3_folds_note: "التدريب يكبر مع كل fold، والتحقق دايماً بعده زمنياً.",
+    train: "تدريب", validation: "تحقق", fold: "Fold",
+    s4_h: "فحص التسريب", s4_tag: "Audit leakage",
+    leak1_h: "exit_survey_score", leak1_t: "استبيان خروج، يعني ما يوجد إلا بعد ما يطلع العضو. القيمة 0 في كل الـ {a} صف اللي جددوا، ومن 1 لـ 5 في كل الـ {b} صف اللي ما جددوا: فصل كامل.",
+    leak2_h: "member_lapse_rate", leak2_t: "قيمة ثابتة لكل عضو في كل صفوفه مهما تغير التاريخ ({m} عضو). وتطابق بالضبط نسبة عدم التجديد الفعلية عند {e} من الأعضاء (ارتباط {c}). يعني هي الهدف نفسه محسوب على صفوف العضو، ومنها صفوف مستقبلية.",
+    leak_found: "طريقة الاكتشاف", s4_chart: "الدرجة قبل وبعد حذف التسريب", s4_chart_note: "AP لـ logistic regression على نفس الـ folds. لو AP = 1 فالموديل يغش.",
+    s5_h: "تدريب ومقارنة الموديلات", s5_tag: "Train and compare models",
+    s5_mean: "المتوسط ± الانحراف على 5 folds", s5_mean_note: "النقطة = المتوسط، والخط = ± انحراف معياري واحد.",
+    s5_folds: "كل fold لحاله", s5_folds_note: "الـ logistic regression فوق الـ gradient boosting في كل الـ folds، مو بس بالمتوسط.",
+    s5_hgb: "إعدادات gradient boosting اللي جربناها", s5_hgb_note: "على نفس الـ folds. الفروق بين آخر ثلاث إعدادات أصغر من 0.001 (ضوضاء)، وما فيه وحد منها يوصل للموديل الخطي.",
+    s6_h: "التقييم واختيار الـ threshold", s6_tag: "Evaluate and set a threshold",
+    s6_rule: "قاعدة القرار من التكاليف",
+    thr_explain: "الاتصال يستاهل لو 0.25 × {l} × p > {c}، يعني p > {be}. وعشان ما نتجاوز الـ capacity لازم p ≥ {cap}. فالـ threshold = الأكبر بينهم = {p}.",
+    thr_manual: "الـ threshold مثبت يدوياً على {p}. (نقطة التعادل {be}، وحد الـ capacity {cap}.)",
+    pol_dev: "صفوف التحقق (dev, out-of-fold)", pol_test: "فترة الاختبار", pol_test_rule: "فترة الاختبار: القاعدة", pol_test_none: "فترة الاختبار: لا اتصال",
+    s6_value: "صافي القيمة حسب عدد الاتصالات", s6_value_note: "نتصل بالأعلى خطراً أولاً. الخط العمودي = الـ capacity، والنقطة = السياسة الحالية.",
+    s6_pr: "Precision-Recall", s6_pr_note: "على توقعات out-of-fold. النقطة = الـ threshold الحالي.",
+    s6_cal: "Calibration: هل الاحتمالات صادقة؟",
+    cal_text: "الموديل يتوقع أقل من الواقع بشوي: متوسط توقعه {m} والفعلي {o} (Brier {b}). السبب إن نسبة عدم التجديد ترتفع مع الوقت، وكل fold يتدرب على فترة أقدم وأقل. ما يغير القرار هنا لأن الـ capacity هي اللي تحدد الـ threshold، بس هو سبب إضافي لتحديث الموديل دورياً.",
+    coverage: "التغطية", net_value: "صافي القيمة", precision: "Precision", recall: "Recall",
+    predicted: "الاحتمال المتوقع", observed: "النسبة الفعلية", perfect: "معايرة مثالية", capacity_line: "capacity", breakeven_line: "التعادل",
+    s7_h: "تحليل الأخطاء حسب الشرائح", s7_tag: "Analyse errors",
+    s7_chart: "Recall لكل شريحة تحت سياستين", s7_note: "الأولى threshold واحد للكل، والثانية (التغيير اللي جربناه) أعلى نسبة داخل كل خطة اشتراك لحالها. نفس التغطية الإجمالية.",
+    fam_plan: "خطة الاشتراك", fam_tenure_bucket: "مدة العضوية", fam_club: "النادي",
+    pol_global: "threshold واحد للكل", pol_perplan: "حسب كل خطة",
+    col_slice: "الشريحة", col_n: "العدد", col_rate: "نسبة عدم التجديد", col_r_g: "Recall (واحد)", col_r_p: "Recall (لكل خطة)", col_v_g: "القيمة (واحد)", col_v_p: "القيمة (لكل خطة)",
+    weak: "أضعف شريحة: الاشتراك الشهري. الموديل يلتقط {r1} بس منهم مقابل {ro} للكل. جربنا أول شي إضافة visits_trend وما تغير شي (AP {a1} ← {a2})، لأنه مجموع خطي لعمودين موجودين أصلاً. الارتباط بين الزيارات وعدم التجديد متشابه في كل الخطط، فالمشكلة إن نسبتهم الأساسية أقل. لما جربنا الـ threshold لكل خطة، الـ recall الشهري صار {r2}، بس القيمة الإجمالية نزلت من {v1} إلى {v2}، فأبقينا الـ threshold الواحد.",
+    s8_h: "المقارنة مع عدم اليقين", s8_tag: "Compare with uncertainty",
+    s8_note: "gradient boosting (المنافس) ناقص logistic regression في AP، على نفس صفوف فترة الاختبار. فترة ثقة 95% من 10,000 bootstrap، والحد الأدنى للتحسن اللي يستاهل محدد مسبقاً.",
+    ci_lbl: "فترة الثقة (95%)", mwe: "الحد الأدنى للتحسن (+{v})", zero: "لا فرق",
+    ci_text: "الفرق {d} بفترة ثقة [{lo}, {hi}]. الفترة كلها تحت الصفر، يعني المنافس أسوأ بثقة، وبعيد عن +{m} المطلوبة. القرار: ما نعتمد المنافس ونبقى على logistic regression.",
+    s9_h: "الاستخدام المسؤول وإعادة الإنتاج", s9_tag: "Responsible use and reproducibility",
+    s9_fn: "لو فاتنا عضو (false negative)", s9_fn_t: "العضو يطلع بدون أي عرض. وادي تخسر 600 ريال، والعضو يخسر فرصة يبقى بعرض كان ممكن يبيه.",
+    s9_fp: "لو اتصلنا بدون داعي (false positive)", s9_fp_t: "25 ريال من وقت الموظف، وعضو مخلص يجيه اتصال «هل بتطلع؟» ممكن يضايقه.",
+    s9_min: "البيانات الضرورية بس",
+    min_text: "استبعدنا المعرّفات والتسريب. تجربة الحذف: بدون age يصير AP {a}، بدون joined_channel {j}، وبدون payment_method {p} (مقابل {f}). كلها تفيد فأبقيناها. بس age معلومة شخصية، فلازم قبل التشغيل نتأكد إن الـ recall ما يظلم فئة عمرية.",
+    s9_limits: "حدود التحقق",
+    lim1: "ما نعرف الأثر السببي للاتصال: نسبة النجاح 1 من 4 والتكاليف مُعطاة، ما قسناها.",
+    lim2: "البيانات تتغير: نسبة عدم التجديد ارتفعت من {a} إلى {b}، فالـ threshold الثابت تجاوز الـ capacity في فترة الاختبار ({c}).",
+    lim3: "ما جربنا أندية أو خطط أو قنوات جديدة ما شافها الموديل.",
+    lim4: "فيه 75 صف يتكرر فيها نفس العضو بنفس التاريخ وبيانات مختلفة، والأغلب إنه تصادم في المعرّفات. أبقيناها، والتقسيم الزمني يحطها في نفس الجهة دايماً.",
+    lim5: "فترة اختبار وحدة (3 شهور تقريباً)، وعشان كذا المقارنة فيها فترة ثقة.",
+    s9_repro: "إعادة التشغيل", s9_repro_note: "seed ثابت (201) وملف قفل (uv.lock) ونسخة Python مثبتة. نفس الأوامر تطلع نفس الأرقام بالضبط من نسخة نظيفة.",
+    s9_whatif: "لتغيير التقسيم أو عدد الـ folds (يحتاج إعادة تدريب):",
+    settings_text: "إعدادات هذا التشغيل: test من {t} · {f} folds · capacity {c}",
+    show_table: "عرض الجدول",
+    footer: "تتولد هذي الصفحة تلقائياً من capstone.run_all. كل الأرقام من نفس الكود اللي يطلع جداول reports/tables.",
+    overall: "الكل",
+  },
+  en: {
+    lang_btn: "العربية", brand: "Wadi capstone", brand_sub: "Predicting membership non-renewal",
+    title: "Which members won't renew, and who should we call?",
+    lead: "The full project results, ordered by the nine requirements. Move capacity or the threshold above and every number and chart is recomputed instantly from the model's own predictions.",
+    ctl_capacity: "Share of members the team can call (capacity)", ctl_auto: "Auto: max(break-even, capacity)",
+    ctl_manual: "Manual", ctl_threshold: "Operating threshold (p*)", ctl_reset: "Reset to original settings",
+    ctl_whatif: "What-if scenario: official numbers use the original settings",
+    tiles_note: "The numbers above are on the test block, which the model never saw while it was being built.",
+    t_hero: "Expected net saving on the test block", t_hero_sub: "vs {v} for the simple visits rule",
+    t_calls: "Calls made", t_calls_sub: "{p} of expiring memberships",
+    t_recall: "Share of lapsers caught", t_recall_sub: "{n} of {m} members",
+    t_fa: "Unneeded calls", t_fa_sub: "members who would have renewed anyway",
+    t_ap: "Ranking quality (AP)", t_ap_sub: "vs {v} if we picked at random",
+    s1_h: "Frame the task", s1_tag: "Requirement 1",
+    f_decision: "Decision", f_decision_v: "Call a member with a retention offer before their membership ends, or not",
+    f_target: "Target", f_target_v: "lapsed = 1 if not renewed",
+    f_unit: "Unit and moment", f_unit_v: "One membership just before period_end, using only what is known then",
+    f_pop: "Population", f_pop_v: "Every expiring membership: {n} rows, {m} members",
+    f_costs: "Costs", f_costs_v: "Call SAR {c} · works 1 in 4 · a lapse costs SAR {l} · can call {cap}",
+    f_excl: "Excluded columns", f_excl_v: "row_id, member_id (identifiers) · period_end (split only) · exit_survey_score, member_lapse_rate (leakage)",
+    s1_split: "Chronological split", s1_split_note: "The dev period drives every decision; the test block is opened once at the end.",
+    dev: "Dev period", test: "Test block",
+    s2_h: "Establish baselines", s2_tag: "Requirement 2",
+    s2_note: "All policies on the same out-of-fold validation rows; they update with capacity and threshold.",
+    p_nobody: "Call nobody (no action)", p_rule: "Rule: visits in last 30 days ≤ {k}", p_model: "Model at p*",
+    col_policy: "Policy", col_ap: "AP", col_calls: "Calls", col_cov: "Coverage", col_recall: "Recall",
+    col_fa: "False alarms", col_value: "Net value (SAR)", col_rows: "Rows",
+    rule_why: "Why ≤ {k} visits? That group is {s} of members and lapses at {r} against {b} overall, about twice the base rate, and an agent can apply it from a printed list.",
+    s3_h: "Prepare and validate", s3_tag: "Requirement 3",
+    s3_pipe: "Pipeline",
+    pipe1: "Numeric columns: median imputation, then StandardScaler.",
+    pipe2: "Categorical columns: most-frequent imputation, then one-hot encoding.",
+    pipe3: "All preparation is fit on training rows only in each fold, inside one Pipeline.",
+    pipe4: "Gradient boosting handles missing values and categories natively.",
+    pipe5: "Validation is chronological, not random: each fold trains on dates before the dates it validates on, because real use predicts the next period from the past.",
+    pipe6: "Folds are cut on dates, not rows, so no day is split between training and validation.",
+    s3_folds: "The five folds (expanding window)", s3_folds_note: "Training grows with each fold; validation always comes after it in time.",
+    train: "Train", validation: "Validation", fold: "Fold",
+    s4_h: "Audit leakage", s4_tag: "Requirement 4",
+    leak1_h: "exit_survey_score", leak1_t: "An exit survey, so it only exists after a member leaves. It is 0 for all {a} renewed rows and 1–5 for all {b} lapsed rows: perfect separation.",
+    leak2_h: "member_lapse_rate", leak2_t: "Constant per member across all their rows regardless of date ({m} members), and exactly equal to the member's observed lapse rate for {e} of members (correlation {c}). It is the target averaged over the member's rows, future ones included.",
+    leak_found: "How it was found", s4_chart: "Score before and after removing the leaks", s4_chart_note: "Logistic regression AP on the same folds. AP = 1 means the model is cheating.",
+    s5_h: "Train and compare models", s5_tag: "Requirement 5",
+    s5_mean: "Mean ± std over 5 folds", s5_mean_note: "Dot = mean; whisker = ± one standard deviation.",
+    s5_folds: "Fold by fold", s5_folds_note: "Logistic regression beats gradient boosting on every fold, not just on average.",
+    s5_hgb: "Gradient-boosted settings compared", s5_hgb_note: "Same folds. The last three settings are within 0.001 AP (noise), and none reaches the linear model.",
+    s6_h: "Evaluate and set a threshold", s6_tag: "Requirement 6",
+    s6_rule: "Decision rule from costs",
+    thr_explain: "A call pays if 0.25 × {l} × p > {c}, so p > {be}. Staying within capacity needs p ≥ {cap}. The threshold is the larger: {p}.",
+    thr_manual: "Threshold fixed manually at {p}. (Break-even {be}, capacity cut-off {cap}.)",
+    pol_dev: "Validation rows (dev, out-of-fold)", pol_test: "Test block", pol_test_rule: "Test block: rule", pol_test_none: "Test block: call nobody",
+    s6_value: "Net value by number of calls", s6_value_note: "Highest risk called first. Vertical line = capacity; dot = current policy.",
+    s6_pr: "Precision-recall", s6_pr_note: "Out-of-fold predictions. Dot = current threshold.",
+    s6_cal: "Calibration: are the probabilities honest?",
+    cal_text: "The model under-predicts slightly: mean prediction {m} vs observed {o} (Brier {b}). The lapse rate rises over time and each fold trains on earlier, lower-rate periods. It does not change the decision here, because capacity sets the threshold, but it is one more reason to refresh the model regularly.",
+    coverage: "Coverage", net_value: "Net value", precision: "Precision", recall: "Recall",
+    predicted: "Predicted probability", observed: "Observed rate", perfect: "Perfect calibration", capacity_line: "capacity", breakeven_line: "break-even",
+    s7_h: "Analyse errors", s7_tag: "Requirement 7",
+    s7_chart: "Recall per slice under two policies", s7_note: "Global = one threshold for everyone. Per-plan (the change tested) = top share within each plan separately. Same total coverage.",
+    fam_plan: "Plan", fam_tenure_bucket: "Tenure", fam_club: "Club",
+    pol_global: "Global threshold", pol_perplan: "Per-plan capacity",
+    col_slice: "Slice", col_n: "n", col_rate: "Lapse rate", col_r_g: "Recall (global)", col_r_p: "Recall (per-plan)", col_v_g: "Value (global)", col_v_p: "Value (per-plan)",
+    weak: "Weakest slice: monthly plans. The model catches only {r1} of them against {ro} overall. Adding visits_trend first changed nothing (AP {a1} → {a2}), since it is a linear combination of two existing columns. Visits relate to lapsing the same way in every plan; monthly just has a lower base rate. A per-plan threshold lifts monthly recall to {r2}, but total value falls from {v1} to {v2}, so the global threshold stays.",
+    s8_h: "Compare with uncertainty", s8_tag: "Requirement 8",
+    s8_note: "Gradient boosting (challenger) minus logistic regression in AP, on the same test-block rows. 95% interval from 10,000 paired bootstrap resamples; the minimum worthwhile effect was fixed beforehand.",
+    ci_lbl: "95% interval", mwe: "Minimum worthwhile effect (+{v})", zero: "No difference",
+    ci_text: "Difference {d}, 95% interval [{lo}, {hi}]. The whole interval is below zero, so the challenger is confidently worse and far from the +{m} required. Decision: do not adopt it; keep logistic regression.",
+    s9_h: "Responsible use and reproducibility", s9_tag: "Requirement 9",
+    s9_fn: "A missed member (false negative)", s9_fn_t: "The member leaves with no offer. Wadi loses SAR 600 and the member loses an offer they may have wanted.",
+    s9_fp: "An unneeded call (false positive)", s9_fp_t: "SAR 25 of agent time, and a loyal member gets an \"are you leaving?\" call that may feel unwelcome.",
+    s9_min: "Only the data needed",
+    min_text: "Identifiers and leaks are excluded. Ablation: without age AP is {a}, without joined_channel {j}, without payment_method {p} (vs {f}). Each earns its place. Age is personal, so recall by age group should be checked before deployment.",
+    s9_limits: "What this validation does not show",
+    lim1: "The causal effect of a call: the 1-in-4 success rate and the costs are given, not measured.",
+    lim2: "Drift: the lapse rate rose from {a} to {b}, so the fixed threshold overshot capacity on the test block ({c}).",
+    lim3: "Unseen clubs, plans or channels were not tested.",
+    lim4: "75 rows share a member and date with another row but differ elsewhere, most likely ID collisions. They were kept; date-based splits keep each pair on one side.",
+    lim5: "A single test period (about 3 months), which is why the comparison reports an interval.",
+    s9_repro: "Rerun", s9_repro_note: "Fixed seed (201), lock file (uv.lock) and pinned Python. The same commands reproduce the exact numbers from a clean clone.",
+    s9_whatif: "To change the split or the number of folds (needs retraining):",
+    settings_text: "This run: test from {t} · {f} folds · capacity {c}",
+    show_table: "Show table",
+    footer: "Generated by capstone.run_all from the same code that writes reports/tables.",
+    overall: "Overall",
+  },
+};
+const Q = new URLSearchParams(location.search);
+let lang = Q.get("lang") || localStorage.getItem("wadi-lang") || "ar";
+const t = (k, vars) => {
+  let s = (T[lang][k] ?? T.en[k] ?? k);
+  if (vars) for (const [a, b] of Object.entries(vars)) s = s.split("{" + a + "}").join("⁨" + b + "⁩");
+  return s;
+};
+
+/* ------------------------------------------------------------------ format */
+const nf = (d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fInt = (v) => nf(0).format(v);
+const fPct = (v, d = 1) => nf(d).format(v * 100) + "%";
+const fSAR = (v) => (lang === "ar" ? fInt(v) + " ريال" : "SAR " + fInt(v));
+const fNum = (v, d = 3) => nf(d).format(v);
+const fSigned = (v, d = 4) => (v > 0 ? "+" : v < 0 ? "−" : "") + nf(d).format(Math.abs(v));
+
+/* ------------------------------------------------------------------ maths (mirrors threshold.py) */
+const C = P.costs;
+const SAVE = C.save_rate * C.lapse;
+const quantile = (sorted, q) => {           // numpy default "linear"
+  const h = (sorted.length - 1) * q, lo = Math.floor(h), hi = Math.ceil(h);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (h - lo);
+};
+const evalCalls = (y, called) => {
+  let n = 0, tp = 0, pos = 0;
+  for (let i = 0; i < y.length; i++) { pos += y[i]; if (called[i]) { n++; tp += y[i]; } }
+  return { n: y.length, coverage: n / y.length, calls: n, tp, pos, recall: pos ? tp / pos : 0, fa: n - tp, value: SAVE * tp - C.call * n };
+};
+const avgPrecision = (y, s) => {            // sklearn average_precision_score
+  const idx = [...s.keys()].sort((a, b) => s[b] - s[a]);
+  const pos = y.reduce((a, b) => a + b, 0);
+  let tp = 0, fp = 0, ap = 0, prevR = 0;
+  for (let k = 0; k < idx.length; k++) {
+    const i = idx[k]; if (y[i]) tp++; else fp++;
+    if (k === idx.length - 1 || s[idx[k + 1]] !== s[i]) {
+      const r = tp / pos; ap += (r - prevR) * (tp / (tp + fp)); prevR = r;
+    }
+  }
+  return ap;
+};
+const O = P.oof, TB = P.test;
+const oofSorted = [...O.proba].sort((a, b) => a - b);
+
+const state = { capacity: C.capacity, mode: "auto", manual: null, family: "plan" };
+if (Q.has("capacity")) state.capacity = +Q.get("capacity") / 100;
+if (Q.has("threshold")) { state.mode = "manual"; state.manual = +Q.get("threshold"); }
+if (Q.has("family")) state.family = Q.get("family");
+function currentThreshold() {
+  const cap = quantile(oofSorted, 1 - state.capacity);
+  const p = state.mode === "auto" ? Math.max(C.breakeven, cap) : state.manual;
+  return { cap, p };
+}
+function perPlanCalled(data, capacity) {
+  const by = {};
+  data.plan.forEach((pl, i) => (by[pl] ??= []).push(data.proba[i]));
+  const cut = {};
+  for (const [pl, arr] of Object.entries(by)) cut[pl] = quantile(arr.sort((a, b) => a - b), 1 - capacity);
+  return data.proba.map((p, i) => p >= cut[data.plan[i]]);
+}
+
+/* ------------------------------------------------------------------ DOM helpers */
+const $ = (id) => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function h(tag, attrs = {}, parent, text) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function svgIn(container, W, H) {
+  container.replaceChildren();
+  return el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, container);
+}
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const lin = (d0, d1, r0, r1) => (v) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+function niceTicks(lo, hi, n = 5) {
+  const step0 = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+/* bar with 4px rounded data-end, square at the baseline (horizontal) */
+function hbarPath(x0, x1, y, hgt, r = 4) {
+  const w = Math.max(0, x1 - x0); r = Math.min(r, w, hgt / 2);
+  return `M${x0},${y} H${x1 - r} Q${x1},${y} ${x1},${y + r} V${y + hgt - r} Q${x1},${y + hgt} ${x1 - r},${y + hgt} H${x0} Z`;
+}
+
+/* ------------------------------------------------------------------ tooltip */
+const tip = $("tip");
+function showTip(evt, head, rows) {
+  tip.replaceChildren();
+  if (head) h("div", { class: "head" }, tip, head);
+  for (const r of rows) {
+    const row = h("div", { class: "row" }, tip);
+    const left = h("span", {}, row);
+    if (r.color) { const k = h("span", { class: "key" }, left); k.style.background = r.color; }
+    left.appendChild(document.createTextNode(r.label));
+    h("b", {}, row, r.value);
+  }
+  tip.style.display = "block";
+  const x = evt.clientX + 14, y = evt.clientY + 14, w = tip.offsetWidth, hh = tip.offsetHeight;
+  tip.style.left = Math.min(x, innerWidth - w - 8) + "px";
+  tip.style.top = Math.min(y, innerHeight - hh - 8) + "px";
+}
+const hideTip = () => (tip.style.display = "none");
+function bindTip(node, head, rows) {
+  node.classList.add("hit"); node.setAttribute("tabindex", "0");
+  const show = (e) => showTip(e.clientX !== undefined ? e : { clientX: node.getBoundingClientRect().x, clientY: node.getBoundingClientRect().y }, head(), rows());
+  node.addEventListener("pointermove", show); node.addEventListener("focus", show);
+  node.addEventListener("pointerleave", hideTip); node.addEventListener("blur", hideTip);
+}
+
+/* ------------------------------------------------------------------ tables */
+function table(container, cols, rows, opts = {}) {
+  container.replaceChildren();
+  const tb = h("table", { class: "t" }, container);
+  const tr = h("tr", {}, h("thead", {}, tb));
+  cols.forEach((c) => h("th", c.num ? { class: "n" } : {}, tr, c.label));
+  const body = h("tbody", {}, tb);
+  rows.forEach((r, i) => {
+    const row = h("tr", opts.highlight && opts.highlight(r, i) ? { class: "hl" } : {}, body);
+    cols.forEach((c) => h("td", c.num ? { class: "n" } : {}, row, c.fmt ? c.fmt(r[c.key], r) : r[c.key]));
+  });
+}
+function legend(container, items, line = false) {
+  container.replaceChildren();
+  items.forEach((it) => {
+    const s = h("span", {}, container);
+    const i = h("i", line ? { class: "line" } : {}, s); i.style.background = it.color;
+    s.appendChild(document.createTextNode(it.label));
+  });
+}
+
+/* ------------------------------------------------------------------ generic charts */
+function axisX(svg, x, ticks, y, fmt, label, W, M) {
+  ticks.forEach((v) => {
+    el("line", { x1: x(v), x2: x(v), y1: M.t, y2: y, stroke: css("--grid") }, svg);
+    el("text", { x: x(v), y: y + 15, "text-anchor": "middle" }, svg, fmt(v));
+  });
+  el("line", { x1: M.l, x2: W - M.r, y1: y, y2: y, stroke: css("--axis") }, svg);
+  if (label) el("text", { x: (M.l + W - M.r) / 2, y: y + 32, "text-anchor": "middle" }, svg, label);
+}
+function axisY(svg, y, ticks, x0, x1, fmt, label, M, H) {
+  ticks.forEach((v) => {
+    el("line", { x1: x0, x2: x1, y1: y(v), y2: y(v), stroke: css("--grid") }, svg);
+    el("text", { x: x0 - 6, y: y(v) + 4, "text-anchor": "end" }, svg, fmt(v));
+  });
+  if (label) el("text", { x: 12, y: (M.t + H - M.b) / 2, transform: `rotate(-90 12 ${(M.t + H - M.b) / 2})`, "text-anchor": "middle" }, svg, label);
+}
+
+/* line chart with crosshair + one tooltip for every series */
+function lineChart(container, o) {
+  const W = 520, H = o.height || 300, M = { t: 14, r: 18, b: 44, l: 58 };
+  const svg = svgIn(container, W, H);
+  const x = lin(o.xd[0], o.xd[1], M.l, W - M.r), y = lin(o.yd[0], o.yd[1], H - M.b, M.t);
+  axisY(svg, y, o.yTicks || niceTicks(o.yd[0], o.yd[1], 5), M.l, W - M.r, o.yFmt, o.yLabel, M, H);
+  axisX(svg, x, o.xTicks || niceTicks(o.xd[0], o.xd[1], 5), H - M.b, o.xFmt, o.xLabel, W, M);
+  (o.vlines || []).forEach((v) => {
+    el("line", { x1: x(v.x), x2: x(v.x), y1: M.t, y2: H - M.b, stroke: css("--text-2"), "stroke-width": 1 }, svg);
+    el("text", { x: x(v.x) + 4, y: M.t + 10, class: "ink" }, svg, v.label);
+  });
+  (o.hlines || []).forEach((v) => el("line", { x1: M.l, x2: W - M.r, y1: y(v.y), y2: y(v.y), stroke: css("--axis") }, svg));
+  o.series.forEach((s) => {
+    const d = s.points.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join("");
+    el("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    if (s.dots) s.points.forEach((p) => el("circle", { cx: x(p[0]), cy: y(p[1]), r: 4.5, fill: s.color, stroke: css("--surface"), "stroke-width": 2 }, svg));
+  });
+  (o.markers || []).forEach((m) => {
+    el("circle", { cx: x(m.x), cy: y(m.y), r: 6, fill: m.color, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    if (m.label) el("text", { x: x(m.x) + (m.anchor === "end" ? -10 : 10), y: y(m.y) - 8, class: "strong", "text-anchor": m.anchor || "start" }, svg, m.label);
+  });
+  // crosshair layer
+  const cross = el("line", { y1: M.t, y2: H - M.b, stroke: css("--axis"), visibility: "hidden" }, svg);
+  const hit = el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: "transparent" }, svg);
+  const inv = (px) => o.xd[0] + ((px - M.l) / (W - M.l - M.r)) * (o.xd[1] - o.xd[0]);
+  hit.addEventListener("pointermove", (e) => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const xv = inv(loc.x); cross.setAttribute("x1", loc.x); cross.setAttribute("x2", loc.x); cross.setAttribute("visibility", "visible");
+    const rows = o.series.filter((s) => !s.noTip).map((s) => {
+      let best = s.points[0];
+      for (const p of s.points) if (Math.abs(p[0] - xv) < Math.abs(best[0] - xv)) best = p;
+      return { label: s.name, value: o.tipFmt ? o.tipFmt(best) : o.yFmt(best[1]), color: s.color };
+    });
+    showTip(e, o.xLabel + ": " + o.xFmt(xv), rows);
+  });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+/* horizontal bars; one or two series per row */
+function hbars(container, o) {
+  const rowH = o.series.length > 1 ? 34 : 30, W = o.width || 520, M = { t: 6, r: 64, b: 34, l: o.labelW || 190 };
+  const H = M.t + M.b + rowH * o.rows.length;
+  const svg = svgIn(container, W, H);
+  const x = lin(o.xd[0], o.xd[1], M.l, W - M.r);
+  axisX(svg, x, o.xTicks || niceTicks(o.xd[0], o.xd[1], 4), H - M.b, o.fmt, o.xLabel, W, M);
+  o.rows.forEach((r, i) => {
+    const y0 = M.t + i * rowH;
+    el("text", { x: M.l - 8, y: y0 + rowH / 2 + 4, "text-anchor": "end", class: r.strong ? "strong" : "ink" }, svg, r.label);
+    const bh = o.series.length > 1 ? 11 : 16, gap = 2;
+    o.series.forEach((s, j) => {
+      const v = r.values[j]; if (v === null || v === undefined) return;
+      const yb = y0 + (rowH - (bh * o.series.length + gap * (o.series.length - 1))) / 2 + j * (bh + gap);
+      const color = typeof s.color === "function" ? s.color(r) : s.color;
+      const p = el("path", { d: hbarPath(x(o.xd[0]), x(v), yb, bh), fill: color }, svg);
+      bindTip(p, () => r.label, () => o.series.map((ss, k) => ({ label: ss.name, value: o.fmt(r.values[k]), color: typeof ss.color === "function" ? ss.color(r) : ss.color })));
+      if (o.series.length === 1 || o.labelAll) el("text", { x: x(v) + 6, y: yb + bh / 2 + 4, class: "ink" }, svg, o.fmt(v));
+    });
+  });
+}
+
+/* ------------------------------------------------------------------ renderers */
+function renderStatic() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i]").forEach((n) => (n.textContent = t(n.dataset.i)));
+  $("lang").textContent = t("lang_btn");
+  const nav = $("nav"); nav.replaceChildren();
+  for (let i = 1; i <= 9; i++) { const a = h("a", { href: "#s" + i }, nav, String(i)); a.title = t("s" + i + "_h"); }
+  const D = P.data;
+  const fam = $("family"); fam.replaceChildren();
+  ["plan", "tenure_bucket", "club"].forEach((f) => { const op = h("option", { value: f }, fam, t("fam_" + f)); if (f === state.family) op.selected = true; });
+
+  // 1 framing
+  const kv = $("framing"); kv.replaceChildren();
+  [["f_decision", t("f_decision_v")], ["f_target", t("f_target_v")], ["f_unit", t("f_unit_v")],
+   ["f_pop", t("f_pop_v", { n: fInt(D.rows), m: fInt(D.members) })],
+   ["f_costs", t("f_costs_v", { c: C.call, l: C.lapse, cap: fPct(C.capacity, 0) })],
+   ["f_excl", t("f_excl_v")]].forEach(([k, v]) => { const d = h("div", {}, kv); h("b", {}, d, t(k)); d.appendChild(document.createTextNode(v)); });
+  renderSplit();
+
+  // 3 pipeline + folds
+  const pl = $("pipeList"); pl.replaceChildren();
+  for (let i = 1; i <= 6; i++) h("li", {}, pl, t("pipe" + i));
+  renderFolds();
+
+  // 4 leakage
+  const L = P.leakage, ev = $("leakEvidence"); ev.replaceChildren();
+  h("h3", {}, ev, t("leak_found"));
+  const c1 = h("div", { class: "callout bad" }, ev); h("span", { class: "icon" }, c1, "⚠"); h("b", {}, c1, t("leak1_h"));
+  h("div", {}, c1, t("leak1_t", { a: fInt(L.crosstab.zero_not_lapsed), b: fInt(L.crosstab.nonzero_lapsed) }));
+  const c2 = h("div", { class: "callout bad" }, ev); h("span", { class: "icon" }, c2, "⚠"); h("b", {}, c2, t("leak2_h"));
+  h("div", {}, c2, t("leak2_t", { m: fInt(L.member_rate.members), e: fPct(L.member_rate.share_exactly_equal), c: fNum(L.member_rate.correlation) }));
+  const finalRow = L.scores[L.scores.length - 1];
+  hbars($("chLeak"), {
+    rows: L.scores.map((r, i) => ({ label: r.version, values: [r.mean_ap], strong: i === L.scores.length - 1 })),
+    series: [{ name: "AP", color: (r) => (r.strong ? css("--s1") : css("--muted-mark")) }],
+    xd: [0, 1], fmt: (v) => fNum(v), xLabel: "Average precision", labelW: 230,
+  });
+  table($("tblLeak"), [{ key: "version", label: "" }, { key: "mean_ap", label: "Mean AP", num: true, fmt: (v) => fNum(v) }, { key: "std_ap", label: "Std", num: true, fmt: (v) => fNum(v) }], L.scores, { highlight: (r) => r === finalRow });
+
+  // 5 models
+  renderModels();
+
+  // 6 calibration
+  const cal = P.calibration;
+  lineChart($("chCal"), {
+    xd: [0, 0.8], yd: [0, 0.8], xLabel: t("predicted"), yLabel: t("observed"), xFmt: (v) => fNum(v, 2), yFmt: (v) => fNum(v, 2), height: 280,
+    series: [
+      { name: t("perfect"), color: css("--axis"), width: 1, points: [[0, 0], [0.8, 0.8]], noTip: true },
+      { name: "Logistic regression", color: css("--s1"), dots: true, points: cal.mean_pred.map((m, i) => [m, cal.frac_pos[i]]) },
+    ],
+    tipFmt: (p) => fNum(p[1], 3) + " / " + fNum(p[0], 3),
+  });
+  const ct = $("calText"); ct.replaceChildren();
+  h("p", { class: "note" }, ct, t("cal_text", { m: fNum(cal.mean_proba), o: fNum(cal.observed), b: fNum(cal.brier) }));
+
+  // 8 comparison
+  renderCI();
+
+  // 9
+  const S = P.supporting.feature_ablation, find = (k) => S.find((r) => r.feature_set === k).mean_ap;
+  $("minText").textContent = t("min_text", { a: fNum(find("without age")), j: fNum(find("without joined_channel")), p: fNum(find("without payment_method")), f: fNum(find("final features")) });
+  $("settingsText").textContent = t("settings_text", { t: P.settings.test_start, f: P.settings.folds, c: fPct(P.settings.capacity, 0) });
+  const r2 = P.supporting.rule_exploration.find((r) => r.rule.endsWith("<= " + C.rule_visits));
+  $("ruleWhy").textContent = t("rule_why", { k: C.rule_visits, s: fPct(r2.share_flagged), r: fPct(r2.lapse_rate_flagged), b: fPct(D.dev_rate) });
+}
+
+function renderSplit() {
+  const D = P.data, W = 1000, H = 64, svg = svgIn($("chSplit"), W, H);
+  const total = D.dev_rows + D.test_rows, x = lin(0, total, 0, W);
+  const parts = [{ n: D.dev_rows, c: css("--s1"), name: t("dev"), range: D.dev_start + " → " + D.dev_end, rate: D.dev_rate },
+                 { n: D.test_rows, c: css("--s2"), name: t("test"), range: D.test_start + " → " + D.test_end, rate: D.test_rate }];
+  let acc = 0;
+  parts.forEach((p, i) => {
+    const x0 = x(acc) + (i ? 2 : 0), x1 = x(acc + p.n);
+    const r = el("rect", { x: x0, y: 4, width: x1 - x0, height: 28, rx: 4, fill: p.c }, svg);
+    bindTip(r, () => p.name, () => [{ label: "rows", value: fInt(p.n) }, { label: "dates", value: p.range }, { label: "lapse rate", value: fPct(p.rate) }]);
+    el("text", { x: x0 + 8, y: 23, fill: "#fff", style: "fill:#fff;font-weight:600" }, svg, fInt(p.n));
+    el("text", { x: i ? x1 : x0, y: 52, class: "ink", "text-anchor": i ? "end" : "start" }, svg, p.name + " · " + p.range + " · " + fPct(p.rate));
+    acc += p.n;
+  });
+}
+
+function renderFolds() {
+  const rows = P.cv.filter((r) => r.candidate === "logistic_regression");
+  const D = P.data, d0 = Date.parse(D.dev_start), d1 = Date.parse(D.test_end);
+  const W = 520, M = { t: 6, r: 14, b: 30, l: 60 }, rowH = 26, H = M.t + M.b + rowH * (rows.length + 1);
+  const svg = svgIn($("chFolds"), W, H), x = lin(d0, d1, M.l, W - M.r);
+  const months = []; for (let d = new Date(D.dev_start); d <= new Date(D.test_end); d.setMonth(d.getMonth() + 3)) months.push(+d);
+  axisX(svg, x, months, H - M.b, (v) => new Date(v).toISOString().slice(0, 7), null, W, M);
+  const bar = (x0, x1, y, c, head, rws) => { const r = el("rect", { x: x0, y, width: Math.max(2, x1 - x0), height: 14, rx: 3, fill: c }, svg); bindTip(r, () => head, () => rws); };
+  rows.forEach((r, i) => {
+    const y = M.t + i * rowH + 6;
+    el("text", { x: M.l - 8, y: y + 11, "text-anchor": "end", class: "ink" }, svg, t("fold") + " " + r.fold);
+    bar(x(d0), x(Date.parse(r.train_end)), y, css("--s1"), t("fold") + " " + r.fold + " · " + t("train"), [{ label: t("col_rows"), value: fInt(r.n_train) }, { label: "→", value: r.train_end }]);
+    bar(x(Date.parse(r.val_start)) + 2, x(Date.parse(r.val_end)), y, css("--s2"), t("fold") + " " + r.fold + " · " + t("validation"), [{ label: t("col_rows"), value: fInt(r.n_val) }, { label: r.val_start, value: r.val_end }]);
+  });
+  const y = M.t + rows.length * rowH + 6;
+  el("text", { x: M.l - 8, y: y + 11, "text-anchor": "end", class: "strong" }, svg, "Test");
+  bar(x(Date.parse(D.test_start)), x(d1), y, css("--s3"), t("test"), [{ label: t("col_rows"), value: fInt(D.test_rows) }, { label: D.test_start, value: D.test_end }]);
+  legend($("lgFolds"), [{ label: t("train"), color: css("--s1") }, { label: t("validation"), color: css("--s2") }, { label: t("test"), color: css("--s3") }]);
+}
+
+const MODEL_NAMES = { majority_no_action: "Majority / no action", card_rule_low_visits: "Card rule", logistic_regression: "Logistic regression", gradient_boosted_trees: "Gradient-boosted trees" };
+const MODEL_ORDER = ["logistic_regression", "gradient_boosted_trees", "card_rule_low_visits", "majority_no_action"];
+const modelColor = (m) => ({ logistic_regression: css("--s1"), gradient_boosted_trees: css("--s2"), card_rule_low_visits: css("--s3"), majority_no_action: css("--s4") })[m];
+function renderModels() {
+  const stats = MODEL_ORDER.map((m) => {
+    const r = P.cv.filter((x) => x.candidate === m), ap = r.map((x) => x.average_precision), auc = r.map((x) => x.roc_auc);
+    const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+    const sd = (a) => { const mu = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - mu) ** 2, 0) / (a.length - 1)); };
+    return { m, name: MODEL_NAMES[m], ap: mean(ap), sd: sd(ap), auc: mean(auc), aucsd: sd(auc) };
+  });
+  const W = 520, M = { t: 6, r: 70, b: 40, l: 170 }, rowH = 40, H = M.t + M.b + rowH * stats.length;
+  const svg = svgIn($("chModels"), W, H), x = lin(0, 0.7, M.l, W - M.r);
+  axisX(svg, x, niceTicks(0, 0.7, 7), H - M.b, (v) => fNum(v, 1), "Average precision", W, M);
+  stats.forEach((s, i) => {
+    const y = M.t + i * rowH + rowH / 2, c = modelColor(s.m);
+    el("text", { x: M.l - 10, y: y + 4, "text-anchor": "end", class: i === 0 ? "strong" : "ink" }, svg, s.name);
+    el("line", { x1: x(s.ap - s.sd), x2: x(s.ap + s.sd), y1: y, y2: y, stroke: c, "stroke-width": 2, "stroke-linecap": "round" }, svg);
+    const d = el("circle", { cx: x(s.ap), cy: y, r: 6, fill: c, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    const hit = el("rect", { x: x(s.ap - s.sd) - 8, y: y - 12, width: x(s.ap + s.sd) - x(s.ap - s.sd) + 16, height: 24, fill: "transparent" }, svg);
+    bindTip(hit, () => s.name, () => [{ label: "mean AP", value: fNum(s.ap), color: c }, { label: "std", value: fNum(s.sd) }, { label: "ROC-AUC", value: fNum(s.auc) }]);
+    el("text", { x: x(s.ap + s.sd) + 8, y: y + 4, class: "ink" }, svg, fNum(s.ap));
+  });
+  table($("tblModels"), [{ key: "name", label: "" }, { key: "ap", label: "Mean AP", num: true, fmt: (v) => fNum(v) }, { key: "sd", label: "Std", num: true, fmt: (v) => fNum(v) },
+    { key: "auc", label: "ROC-AUC", num: true, fmt: (v) => fNum(v) }, { key: "aucsd", label: "Std", num: true, fmt: (v) => fNum(v) }], stats, { highlight: (r) => r.m === "logistic_regression" });
+
+  const folds = [...new Set(P.cv.map((r) => r.fold))];
+  lineChart($("chModelFolds"), {
+    xd: [folds[0], folds[folds.length - 1]], yd: [0, 0.7], xTicks: folds, xFmt: (v) => t("fold") + " " + Math.round(v), yFmt: (v) => fNum(v, 2), xLabel: t("fold"), yLabel: "AP", height: 260,
+    series: MODEL_ORDER.map((m) => ({ name: MODEL_NAMES[m], color: modelColor(m), dots: true, points: P.cv.filter((r) => r.candidate === m).map((r) => [r.fold, r.average_precision]) })),
+    tipFmt: (p) => fNum(p[1]),
+  });
+  legend($("lgModelFolds"), MODEL_ORDER.map((m) => ({ label: MODEL_NAMES[m], color: modelColor(m) })), true);
+
+  const hg = P.supporting.hgb_configurations;
+  table($("tblHgb"), [{ key: "configuration", label: "" }, { key: "max_leaf_nodes", label: "leaves", num: true, fmt: (v) => (v == null ? "–" : fInt(v)) },
+    { key: "learning_rate", label: "learning rate", num: true, fmt: (v) => (v == null ? "–" : String(v)) }, { key: "l2_regularization", label: "L2", num: true, fmt: (v) => (v == null ? "–" : String(v)) },
+    { key: "min_samples_leaf", label: "min leaf", num: true, fmt: (v) => (v == null ? "–" : fInt(v)) },
+    { key: "mean_ap", label: "Mean AP", num: true, fmt: (v) => fNum(v) }, { key: "std_ap", label: "Std", num: true, fmt: (v) => fNum(v) }], hg,
+    { highlight: (r) => r.configuration.startsWith("final") });
+}
+
+function renderCI() {
+  const c = P.comparison, W = 1000, H = 120, M = { t: 30, r: 30, b: 34, l: 30 };
+  const lo = Math.min(-0.05, c.ci_low - 0.01), hi = Math.max(0.04, c.min_worthwhile_effect + 0.015);
+  const svg = svgIn($("chCI"), W, H), x = lin(lo, hi, M.l, W - M.r), y = 62;
+  axisX(svg, x, niceTicks(lo, hi, 9), H - M.b, (v) => fSigned(v, 2), null, W, M);
+  el("line", { x1: x(0), x2: x(0), y1: M.t - 6, y2: H - M.b, stroke: css("--text-2") }, svg);
+  el("text", { x: x(0), y: M.t - 12, "text-anchor": "middle", class: "ink" }, svg, t("zero"));
+  el("line", { x1: x(c.min_worthwhile_effect), x2: x(c.min_worthwhile_effect), y1: M.t - 6, y2: H - M.b, stroke: css("--good-text"), "stroke-width": 2 }, svg);
+  el("text", { x: x(c.min_worthwhile_effect), y: M.t - 12, "text-anchor": "middle", class: "strong" }, svg, t("mwe", { v: c.min_worthwhile_effect }));
+  const band = el("rect", { x: x(c.ci_low), y: y - 5, width: x(c.ci_high) - x(c.ci_low), height: 10, rx: 5, fill: css("--s2") }, svg);
+  el("circle", { cx: x(c.point_estimate), cy: y, r: 7, fill: css("--s2"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+  bindTip(band, () => t("ci_lbl"), () => [{ label: "estimate", value: fSigned(c.point_estimate) }, { label: "2.5%", value: fSigned(c.ci_low) }, { label: "97.5%", value: fSigned(c.ci_high) }]);
+  el("text", { x: x(c.ci_low), y: y - 12, "text-anchor": "start", class: "ink" }, svg, t("ci_lbl"));
+  const box = $("ciText"); box.replaceChildren();
+  const cl = h("div", { class: "callout " + (c.ci_high < 0 ? "bad" : "info") }, box);
+  h("span", { class: "icon" }, cl, c.ci_high < 0 ? "✕" : "i");
+  cl.appendChild(document.createTextNode(t("ci_text", { d: fSigned(c.point_estimate), lo: fSigned(c.ci_low), hi: fSigned(c.ci_high), m: c.min_worthwhile_effect })));
+  const small = h("p", { class: "note", style: "margin-top:8px" }, box);
+  small.textContent = "AP: logistic regression " + fNum(c.test_ap_logistic_regression, 4) + " · gradient-boosted trees " + fNum(c.test_ap_gradient_boosted_trees, 4);
+}
+
+/* ------------------------------------------------------------------ live (depends on capacity / threshold) */
+function renderLive() {
+  const { cap, p } = currentThreshold();
+  $("capVal").textContent = fPct(state.capacity, 0);
+  $("thrVal").textContent = fNum(p, 3);
+  if (state.mode === "auto") $("thr").value = p;
+  const isDefault = state.mode === "auto" && Math.abs(state.capacity - C.capacity) < 1e-9;
+  $("whatif").classList.toggle("on", !isDefault);
+
+  const devCalled = O.proba.map((v) => v >= p), testCalled = TB.proba.map((v) => v >= p);
+  const ruleDev = O.visits_last_30d.map((v) => v <= C.rule_visits), ruleTest = TB.visits_last_30d.map((v) => v <= C.rule_visits);
+  const dev = evalCalls(O.y_true, devCalled), test = evalCalls(TB.y_true, testCalled);
+  const rDev = evalCalls(O.y_true, ruleDev), rTest = evalCalls(TB.y_true, ruleTest), none = evalCalls(TB.y_true, TB.y_true.map(() => false));
+
+  // tiles
+  const tiles = $("tiles"); tiles.replaceChildren();
+  const tile = (cls, lbl, val, sub, subCls) => { const d = h("div", { class: "tile " + cls }, tiles); h("div", { class: "lbl" }, d, lbl); h("div", {}, d).appendChild(h("span", { class: "v" }, null, val)); const s = h("div", { class: "sub" }, d); if (subCls) h("span", { class: subCls }, s, sub); else s.textContent = sub; };
+  tile("big", t("t_hero"), fSAR(test.value), t("t_hero_sub", { v: fSAR(rTest.value) }), test.value > rTest.value ? "delta-good" : "delta-bad");
+  tile("", t("t_calls"), fInt(test.calls), t("t_calls_sub", { p: fPct(test.coverage) }));
+  tile("", t("t_recall"), fPct(test.recall), t("t_recall_sub", { n: fInt(test.tp), m: fInt(test.pos) }));
+  tile("", t("t_fa"), fInt(test.fa), t("t_fa_sub"));
+  tile("", t("t_ap"), fNum(P.comparison.test_ap_logistic_regression), t("t_ap_sub", { v: fNum(P.data.test_rate) }));
+
+  // 2 baselines on validation rows
+  const apRule = avgPrecision(O.y_true, ruleDev.map(Number));
+  const base = [
+    { name: t("p_nobody"), ap: P.data.dev_rate, ...evalCalls(O.y_true, O.y_true.map(() => false)) },
+    { name: t("p_rule", { k: C.rule_visits }), ap: apRule, ...rDev },
+    { name: t("p_model"), ap: P.oof_ap, ...dev, model: true },
+  ];
+  base[0].ap = O.y_true.reduce((a, b) => a + b, 0) / O.y_true.length;
+  const policyCols = [{ key: "name", label: t("col_policy") }, { key: "calls", label: t("col_calls"), num: true, fmt: fInt },
+    { key: "coverage", label: t("col_cov"), num: true, fmt: (v) => fPct(v) }, { key: "recall", label: t("col_recall"), num: true, fmt: (v) => fPct(v) },
+    { key: "fa", label: t("col_fa"), num: true, fmt: fInt }, { key: "value", label: t("col_value"), num: true, fmt: fInt }];
+  table($("tblBaselines"), [policyCols[0], { key: "ap", label: "AP (pooled)", num: true, fmt: (v) => fNum(v) }, ...policyCols.slice(1)], base, { highlight: (r) => r.model });
+
+  // 6 policy table + explanation
+  $("thrExplain").textContent = state.mode === "auto"
+    ? t("thr_explain", { l: C.lapse, c: C.call, be: fNum(C.breakeven), cap: fNum(cap), p: fNum(p) })
+    : t("thr_manual", { p: fNum(p), be: fNum(C.breakeven), cap: fNum(cap) });
+  table($("tblPolicy"), [{ key: "name", label: "" }, { key: "n", label: t("col_rows"), num: true, fmt: fInt }, ...policyCols.slice(1)], [
+    { name: t("pol_dev"), ...dev }, { name: t("pol_test"), ...test, model: true }, { name: t("pol_test_rule"), ...rTest }, { name: t("pol_test_none"), ...none },
+  ], { highlight: (r) => r.model });
+
+  // value curve
+  const order = [...O.proba.keys()].sort((a, b) => O.proba[b] - O.proba[a]);
+  const n = order.length, pts = [], prPts = [];
+  let tp = 0; const pos = dev.pos;
+  const step = Math.max(1, Math.floor(n / 300));
+  for (let k = 0; k < n; k++) {
+    tp += O.y_true[order[k]];
+    if (k % step === 0 || k === n - 1) { pts.push([(k + 1) / n, SAVE * tp - C.call * (k + 1)]); prPts.push([tp / pos, tp / (k + 1)]); }
+  }
+  const beCov = O.proba.filter((v) => v >= C.breakeven).length / n;
+  const vmax = Math.max(...pts.map((q) => q[1])), vmin = Math.min(0, ...pts.map((q) => q[1]));
+  lineChart($("chValue"), {
+    xd: [0, 1], yd: [vmin, vmax * 1.12], xLabel: t("coverage"), yLabel: t("net_value") + " (SAR)", xFmt: (v) => fPct(v, 0), yFmt: (v) => (Math.abs(v) >= 10000 ? fInt(v / 1000) + "K" : fInt(v)),
+    series: [{ name: t("net_value"), color: css("--s1"), points: pts }],
+    vlines: [{ x: state.capacity, label: t("capacity_line") + " " + fPct(state.capacity, 0) }, { x: beCov, label: t("breakeven_line") }],
+    hlines: [{ y: 0 }],
+    markers: [{ x: dev.coverage, y: dev.value, color: css("--s2"), label: fSAR(dev.value), anchor: dev.coverage > 0.6 ? "end" : "start" }],
+    tipFmt: (q) => fSAR(q[1]),
+  });
+  lineChart($("chPR"), {
+    xd: [0, 1], yd: [0, 1], xLabel: t("recall"), yLabel: t("precision"), xFmt: (v) => fPct(v, 0), yFmt: (v) => fPct(v, 0),
+    series: [{ name: t("precision"), color: css("--s1"), points: prPts }],
+    hlines: [{ y: dev.pos / n }],
+    markers: [{ x: dev.recall, y: dev.calls ? dev.tp / dev.calls : 0, color: css("--s2"), label: "p* = " + fNum(p), anchor: dev.recall > 0.6 ? "end" : "start" }],
+    tipFmt: (q) => fPct(q[1]),
+  });
+
+  renderSlices(devCalled);
+  renderWeak(p);
+  $("tblPolicy").dataset.v = p;
+  const lim = $("limits"); lim.replaceChildren();
+  ["lim1", "lim2", "lim3", "lim4", "lim5"].forEach((k) => h("li", {}, lim, t(k, { a: fPct(P.data.dev_rate), b: fPct(P.data.test_rate), c: fPct(test.coverage) })));
+}
+
+function sliceRows(called, perplan) {
+  const fam = state.family, groups = {};
+  O[fam].forEach((g, i) => (groups[g] ??= []).push(i));
+  const keys = Object.keys(groups).sort((a, b) => {
+    if (fam !== "tenure_bucket") return a.localeCompare(b);
+    const ord = ["new", "established", "veteran"]; return ord.findIndex((o) => a.startsWith(o)) - ord.findIndex((o) => b.startsWith(o));
+  });
+  const all = [...O.y_true.keys()];
+  const mk = (label, idx) => {
+    const y = idx.map((i) => O.y_true[i]);
+    const g = evalCalls(y, idx.map((i) => called[i])), q = evalCalls(y, idx.map((i) => perplan[i]));
+    return { label, n: idx.length, rate: g.pos / idx.length, rg: g.recall, rp: q.recall, vg: g.value, vp: q.value, fa: g.fa,
+             ap: avgPrecision(y, idx.map((i) => O.proba[i])) };
+  };
+  return [mk(t("overall"), all), ...keys.map((k) => mk(k, groups[k]))];
+}
+function renderSlices(called) {
+  const perplan = perPlanCalled(O, state.capacity);
+  const rows = sliceRows(called, perplan);
+  hbars($("chSlices"), {
+    rows: rows.map((r, i) => ({ label: r.label, values: [r.rg, r.rp], strong: i === 0 })),
+    series: [{ name: t("pol_global"), color: css("--s1") }, { name: t("pol_perplan"), color: css("--s2") }],
+    xd: [0, 1], fmt: (v) => fPct(v, 0), xLabel: "Recall", labelW: 200, labelAll: rows.length <= 5, width: 1000,
+  });
+  legend($("lgSlices"), [{ label: t("pol_global"), color: css("--s1") }, { label: t("pol_perplan"), color: css("--s2") }]);
+  table($("tblSlices"), [{ key: "label", label: t("col_slice") }, { key: "n", label: t("col_n"), num: true, fmt: fInt },
+    { key: "rate", label: t("col_rate"), num: true, fmt: (v) => fPct(v) }, { key: "ap", label: "AP", num: true, fmt: (v) => fNum(v) },
+    { key: "fa", label: t("col_fa"), num: true, fmt: fInt },
+    { key: "rg", label: t("col_r_g"), num: true, fmt: (v) => fPct(v) }, { key: "rp", label: t("col_r_p"), num: true, fmt: (v) => fPct(v) },
+    { key: "vg", label: t("col_v_g"), num: true, fmt: fInt }, { key: "vp", label: t("col_v_p"), num: true, fmt: fInt }], rows,
+    { highlight: (r, i) => i === 0 });
+}
+function renderWeak(p) {
+  const called = O.proba.map((v) => v >= p), perplan = perPlanCalled(O, state.capacity);
+  const m = [...O.plan.keys()].filter((i) => O.plan[i] === "monthly"), y = m.map((i) => O.y_true[i]);
+  const g = evalCalls(y, m.map((i) => called[i])), q = evalCalls(y, m.map((i) => perplan[i]));
+  const all = evalCalls(O.y_true, called), allP = evalCalls(O.y_true, perplan);
+  const vt = P.supporting.visits_trend_experiment;
+  $("weakText").textContent = t("weak", { r1: fPct(g.recall), ro: fPct(all.recall), r2: fPct(q.recall), v1: fSAR(all.value), v2: fSAR(allP.value),
+    a1: fNum(vt[0].oof_ap_overall, 4), a2: fNum(vt[1].oof_ap_overall, 4) });
+}
+
+/* ------------------------------------------------------------------ wiring */
+function renderAll() { renderStatic(); renderLive(); }
+$("cap").value = Math.round(state.capacity * 100);
+if (state.mode === "manual") { $("thr").disabled = false; $("thr").value = state.manual; document.querySelector("input[name=mode][value=manual]").checked = true; }
+$("cap").addEventListener("input", (e) => { state.capacity = +e.target.value / 100; renderLive(); });
+$("thr").addEventListener("input", (e) => { state.manual = +e.target.value; renderLive(); });
+document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", (e) => {
+  state.mode = e.target.value; $("thr").disabled = state.mode === "auto";
+  if (state.mode === "manual" && state.manual === null) state.manual = currentThreshold().p;
+  if (state.mode === "manual") $("thr").value = state.manual;
+  renderLive();
+}));
+$("reset").addEventListener("click", () => {
+  state.capacity = C.capacity; state.mode = "auto"; state.manual = null;
+  $("cap").value = Math.round(C.capacity * 100); $("thr").disabled = true;
+  document.querySelector("input[name=mode][value=auto]").checked = true; renderLive();
+});
+$("family").addEventListener("change", (e) => { state.family = e.target.value; renderLive(); });
+$("lang").addEventListener("click", () => { lang = lang === "ar" ? "en" : "ar"; localStorage.setItem("wadi-lang", lang); renderAll(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+renderAll();
+</script>
+</body>
+</html>
