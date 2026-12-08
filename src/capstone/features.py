@@ -23,7 +23,12 @@ NUMERIC_COLS = [
 CATEGORICAL_COLS = ["club", "plan", "joined_channel", "payment_method"]
 
 
-def build_preprocessor() -> ColumnTransformer:
+def build_preprocessor(
+    numeric_cols: list[str] | None = None, categorical_cols: list[str] | None = None
+) -> ColumnTransformer:
+    """Column lists default to the final feature set; experiments pass their own."""
+    numeric_cols = NUMERIC_COLS if numeric_cols is None else numeric_cols
+    categorical_cols = CATEGORICAL_COLS if categorical_cols is None else categorical_cols
     numeric = Pipeline(
         [("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]
     )
@@ -34,7 +39,7 @@ def build_preprocessor() -> ColumnTransformer:
         ]
     )
     return ColumnTransformer(
-        [("numeric", numeric, NUMERIC_COLS), ("categorical", categorical, CATEGORICAL_COLS)]
+        [("numeric", numeric, numeric_cols), ("categorical", categorical, categorical_cols)]
     )
 
 

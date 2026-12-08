@@ -2,75 +2,75 @@
   "global_threshold": [
     {
       "slice": "overall",
-      "n": 8450,
+      "n": 8353,
       "coverage": 0.2,
-      "net_value_sar": 92450.0,
-      "recall": 0.461
+      "net_value_sar": 92025.0,
+      "recall": 0.462
     },
     {
       "slice": "plan=annual",
-      "n": 2161,
-      "coverage": 0.207,
-      "net_value_sar": 21525.0,
-      "recall": 0.463
+      "n": 2139,
+      "coverage": 0.208,
+      "net_value_sar": 21600.0,
+      "recall": 0.467
     },
     {
       "slice": "plan=monthly",
-      "n": 2115,
-      "coverage": 0.076,
-      "net_value_sar": 9200.0,
-      "recall": 0.218
+      "n": 2094,
+      "coverage": 0.075,
+      "net_value_sar": 8975.0,
+      "recall": 0.214
     },
     {
       "slice": "plan=quarterly",
-      "n": 2130,
-      "coverage": 0.138,
-      "net_value_sar": 15725.0,
-      "recall": 0.382
+      "n": 2101,
+      "coverage": 0.139,
+      "net_value_sar": 16125.0,
+      "recall": 0.39
     },
     {
       "slice": "plan=student",
-      "n": 2044,
+      "n": 2019,
       "coverage": 0.386,
-      "net_value_sar": 46000.0,
+      "net_value_sar": 45325.0,
       "recall": 0.655
     }
   ],
   "per_plan_relative_threshold": [
     {
       "slice": "overall",
-      "n": 8450,
+      "n": 8353,
       "coverage": 0.2,
-      "net_value_sar": 89725.0,
-      "recall": 0.452
+      "net_value_sar": 89300.0,
+      "recall": 0.453
     },
     {
       "slice": "plan=annual",
-      "n": 2161,
+      "n": 2139,
       "coverage": 0.2,
-      "net_value_sar": 20525.0,
-      "recall": 0.444
+      "net_value_sar": 20800.0,
+      "recall": 0.45
     },
     {
       "slice": "plan=monthly",
-      "n": 2115,
+      "n": 2094,
       "coverage": 0.2,
-      "net_value_sar": 19575.0,
-      "recall": 0.499
+      "net_value_sar": 18925.0,
+      "recall": 0.488
     },
     {
       "slice": "plan=quarterly",
-      "n": 2130,
+      "n": 2101,
       "coverage": 0.2,
-      "net_value_sar": 18450.0,
-      "recall": 0.481
+      "net_value_sar": 19025.0,
+      "recall": 0.492
     },
     {
       "slice": "plan=student",
-      "n": 2044,
+      "n": 2019,
       "coverage": 0.2,
-      "net_value_sar": 31175.0,
-      "recall": 0.413
+      "net_value_sar": 30550.0,
+      "recall": 0.411
     }
   ]
 }

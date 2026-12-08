@@ -19,10 +19,12 @@ from capstone.data import SEED
 from capstone.features import CATEGORICAL_COLS, build_preprocessor, feature_matrix
 
 
-def make_linear_pipeline() -> Pipeline:
+def make_linear_pipeline(
+    numeric_cols: list[str] | None = None, categorical_cols: list[str] | None = None
+) -> Pipeline:
     return Pipeline(
         [
-            ("preprocess", build_preprocessor()),
+            ("preprocess", build_preprocessor(numeric_cols, categorical_cols)),
             ("model", LogisticRegression(penalty="l2", C=1.0, max_iter=1000, random_state=SEED)),
         ]
     )
@@ -35,20 +37,26 @@ def _select_and_cast(df: pd.DataFrame) -> pd.DataFrame:
     return X
 
 
-def make_hgb_pipeline() -> Pipeline:
+# Final gradient-boosted configuration. capstone.experiments.hgb_configurations reruns the
+# alternatives that were compared on the same CV folds before settling on this one.
+HGB_PARAMS = dict(
+    learning_rate=0.03,
+    max_leaf_nodes=7,
+    max_iter=300,
+    l2_regularization=1.0,
+    min_samples_leaf=50,
+)
+
+
+def make_hgb_pipeline(**overrides) -> Pipeline:
+    params = {**HGB_PARAMS, **overrides}
     return Pipeline(
         [
             ("select_cast", FunctionTransformer(_select_and_cast)),
             (
                 "model",
                 HistGradientBoostingClassifier(
-                    categorical_features="from_dtype",
-                    learning_rate=0.03,
-                    max_leaf_nodes=7,
-                    max_iter=300,
-                    l2_regularization=1.0,
-                    min_samples_leaf=50,
-                    random_state=SEED,
+                    categorical_features="from_dtype", random_state=SEED, **params
                 ),
             ),
         ]

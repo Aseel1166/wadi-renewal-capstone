@@ -1,40 +1,43 @@
+settings: {'test_start': '2026-04-01', 'folds': 5, 'capacity': 0.2, 'fixed_threshold': None}
 dev rows: 10140  test rows: 1860
 dev lapse rate: 0.228  test lapse rate: 0.300
 
 [leakage audit]
-                          version  mean_ap   std_ap
-                  with both leaks 1.000000 0.000000
-      with member_lapse_rate only 0.792335 0.024806
-      with exit_survey_score only 1.000000 0.000000
-leaks removed (final feature set) 0.532159 0.023748
+                          version  mean_ap       std_ap
+                  with both leaks 1.000000 1.110223e-16
+      with member_lapse_rate only 0.791221 2.527379e-02
+      with exit_survey_score only 1.000000 0.000000e+00
+leaks removed (final feature set) 0.532627 2.268744e-02
 
 [cross-validated comparison]
                        average_precision         roc_auc        
                                     mean     std    mean     std
 candidate                                                       
-card_rule_low_visits              0.2868  0.0339  0.5797  0.0078
-gradient_boosted_trees            0.5097  0.0356  0.7755  0.0176
-logistic_regression               0.5322  0.0266  0.7894  0.0131
-majority_no_action                0.2303  0.0292  0.5000  0.0000
+card_rule_low_visits              0.2875  0.0340  0.5804  0.0102
+gradient_boosted_trees            0.5085  0.0344  0.7749  0.0179
+logistic_regression               0.5326  0.0254  0.7893  0.0128
+majority_no_action                0.2304  0.0295  0.5000  0.0000
 
 [threshold]
 {
   "breakeven_probability": 0.16666666666666666,
-  "capacity_threshold": 0.3581192856828802,
-  "chosen_threshold": 0.3581192856828802,
+  "capacity_fraction": 0.2,
+  "capacity_threshold": 0.3575282201365107,
+  "fixed_threshold_override": null,
+  "chosen_threshold": 0.3575282201365107,
   "dev_oof_policy": {
-    "coverage": 0.2,
-    "n_called": 1690,
-    "net_value_sar": 92450.0,
-    "recall_of_lapsers": 0.4614594039054471,
-    "false_alarms": 792
+    "coverage": 0.20004788698671136,
+    "n_called": 1671,
+    "net_value_sar": 92025.0,
+    "recall_of_lapsers": 0.46241575946086055,
+    "false_alarms": 779
   },
   "test_policy": {
-    "coverage": 0.2349462365591398,
-    "n_called": 437,
-    "net_value_sar": 29575.0,
-    "recall_of_lapsers": 0.4838709677419355,
-    "false_alarms": 167
+    "coverage": 0.23655913978494625,
+    "n_called": 440,
+    "net_value_sar": 29650.0,
+    "recall_of_lapsers": 0.48566308243727596,
+    "false_alarms": 169
   },
   "test_rule_policy": {
     "coverage": 0.12150537634408602,
@@ -47,110 +50,110 @@ majority_no_action                0.2303  0.0292  0.5000  0.0000
 
 [slice report]
                              slice    n  rate  recall  false_alarms  average_precision
-                       plan=annual 2161 0.218   0.463           229              0.468
-                      plan=monthly 2115 0.191   0.218            72              0.474
-     tenure_bucket=veteran (>24mo) 4025 0.194   0.371           266              0.485
-                    plan=quarterly 2130 0.189   0.382           141              0.488
-                       club=WADI-C  897 0.172   0.364            52              0.495
-                       club=WADI-A  917 0.200   0.361            55              0.497
-                       club=WADI-H  902 0.237   0.360            78              0.500
-                       club=WADI-G  937 0.269   0.508           101              0.505
-                       club=WADI-E  895 0.188   0.423            63              0.505
-                       club=WADI-F  928 0.239   0.459            95              0.517
-                       club=WADI-B 1048 0.231   0.525           138              0.539
-          tenure_bucket=new (<6mo)  543 0.315   0.468            82              0.545
-tenure_bucket=established (6-24mo) 3882 0.256   0.532           444              0.561
-                       club=WADI-D  862 0.277   0.490            84              0.584
-                       club=WADI-I 1064 0.256   0.566           126              0.616
-                      plan=student 2044 0.327   0.655           350              0.624
+                       plan=annual 2139 0.218   0.467           226              0.472
+                      plan=monthly 2094 0.192   0.214            71              0.477
+     tenure_bucket=veteran (>24mo) 3985 0.195   0.374           260              0.484
+                       club=WADI-A  903 0.199   0.356            54              0.484
+                    plan=quarterly 2101 0.190   0.390           135              0.492
+                       club=WADI-C  886 0.173   0.366            51              0.494
+                       club=WADI-H  897 0.239   0.374            81              0.500
+                       club=WADI-G  927 0.270   0.508            97              0.509
+                       club=WADI-E  889 0.188   0.413            61              0.514
+                       club=WADI-F  917 0.239   0.466            97              0.517
+                       club=WADI-B 1031 0.233   0.525           130              0.545
+          tenure_bucket=new (<6mo)  537 0.318   0.462            78              0.547
+tenure_bucket=established (6-24mo) 3831 0.256   0.533           441              0.563
+                       club=WADI-D  852 0.277   0.483            82              0.583
+                       club=WADI-I 1051 0.257   0.570           126              0.617
+                      plan=student 2019 0.327   0.655           347              0.623
 
 [weakest-slice experiment: global vs per-plan relative threshold]
 {
   "global_threshold": [
     {
       "slice": "overall",
-      "n": 8450,
+      "n": 8353,
       "coverage": 0.2,
-      "net_value_sar": 92450.0,
-      "recall": 0.461
+      "net_value_sar": 92025.0,
+      "recall": 0.462
     },
     {
       "slice": "plan=annual",
-      "n": 2161,
-      "coverage": 0.207,
-      "net_value_sar": 21525.0,
-      "recall": 0.463
+      "n": 2139,
+      "coverage": 0.208,
+      "net_value_sar": 21600.0,
+      "recall": 0.467
     },
     {
       "slice": "plan=monthly",
-      "n": 2115,
-      "coverage": 0.076,
-      "net_value_sar": 9200.0,
-      "recall": 0.218
+      "n": 2094,
+      "coverage": 0.075,
+      "net_value_sar": 8975.0,
+      "recall": 0.214
     },
     {
       "slice": "plan=quarterly",
-      "n": 2130,
-      "coverage": 0.138,
-      "net_value_sar": 15725.0,
-      "recall": 0.382
+      "n": 2101,
+      "coverage": 0.139,
+      "net_value_sar": 16125.0,
+      "recall": 0.39
     },
     {
       "slice": "plan=student",
-      "n": 2044,
+      "n": 2019,
       "coverage": 0.386,
-      "net_value_sar": 46000.0,
+      "net_value_sar": 45325.0,
       "recall": 0.655
     }
   ],
   "per_plan_relative_threshold": [
     {
       "slice": "overall",
-      "n": 8450,
+      "n": 8353,
       "coverage": 0.2,
-      "net_value_sar": 89725.0,
-      "recall": 0.452
+      "net_value_sar": 89300.0,
+      "recall": 0.453
     },
     {
       "slice": "plan=annual",
-      "n": 2161,
+      "n": 2139,
       "coverage": 0.2,
-      "net_value_sar": 20525.0,
-      "recall": 0.444
+      "net_value_sar": 20800.0,
+      "recall": 0.45
     },
     {
       "slice": "plan=monthly",
-      "n": 2115,
+      "n": 2094,
       "coverage": 0.2,
-      "net_value_sar": 19575.0,
-      "recall": 0.499
+      "net_value_sar": 18925.0,
+      "recall": 0.488
     },
     {
       "slice": "plan=quarterly",
-      "n": 2130,
+      "n": 2101,
       "coverage": 0.2,
-      "net_value_sar": 18450.0,
-      "recall": 0.481
+      "net_value_sar": 19025.0,
+      "recall": 0.492
     },
     {
       "slice": "plan=student",
-      "n": 2044,
+      "n": 2019,
       "coverage": 0.2,
-      "net_value_sar": 31175.0,
-      "recall": 0.413
+      "net_value_sar": 30550.0,
+      "recall": 0.411
     }
   ]
 }
 
 [paired comparison, held-out test block]
 {
-  "point_estimate": -0.019536351037092614,
-  "ci_low": -0.032261204110908874,
-  "ci_high": -0.006837075068773978,
+  "point_estimate": -0.018527403957484423,
+  "ci_low": -0.03169711504811663,
+  "ci_high": -0.005516766337577925,
   "min_worthwhile_effect": 0.02,
   "verdict": "keep baseline",
   "test_ap_logistic_regression": 0.5885117112257673,
-  "test_ap_gradient_boosted_trees": 0.5689753601886747
+  "test_ap_gradient_boosted_trees": 0.5699843072682829
 }
 
 Done. Tables in reports/tables/, figures in reports/figures/.

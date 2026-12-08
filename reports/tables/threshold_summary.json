@@ -1,20 +1,22 @@
 {
   "breakeven_probability": 0.16666666666666666,
-  "capacity_threshold": 0.3581192856828802,
-  "chosen_threshold": 0.3581192856828802,
+  "capacity_fraction": 0.2,
+  "capacity_threshold": 0.3575282201365107,
+  "fixed_threshold_override": null,
+  "chosen_threshold": 0.3575282201365107,
   "dev_oof_policy": {
-    "coverage": 0.2,
-    "n_called": 1690,
-    "net_value_sar": 92450.0,
-    "recall_of_lapsers": 0.4614594039054471,
-    "false_alarms": 792
+    "coverage": 0.20004788698671136,
+    "n_called": 1671,
+    "net_value_sar": 92025.0,
+    "recall_of_lapsers": 0.46241575946086055,
+    "false_alarms": 779
   },
   "test_policy": {
-    "coverage": 0.2349462365591398,
-    "n_called": 437,
-    "net_value_sar": 29575.0,
-    "recall_of_lapsers": 0.4838709677419355,
-    "false_alarms": 167
+    "coverage": 0.23655913978494625,
+    "n_called": 440,
+    "net_value_sar": 29650.0,
+    "recall_of_lapsers": 0.48566308243727596,
+    "false_alarms": 169
   },
   "test_rule_policy": {
     "coverage": 0.12150537634408602,

@@ -1,0 +1,6 @@
+{
+  "test_start": "2026-04-01",
+  "folds": 5,
+  "capacity": 0.2,
+  "fixed_threshold": null
+}
