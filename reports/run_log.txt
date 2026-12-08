@@ -71,102 +71,45 @@ call nobody (no-action baseline)  all 8353  0.000000         0            0.0   
 card rule (visits_last_30d <= 3)  all 8353  0.121992      1019        45325.0           0.244686           547
        logistic regression at p*  all 8353  0.200048      1671        92025.0           0.462416           779
 
-[slice report]
-                             slice    n  rate  recall  false_alarms  average_precision
-                       plan=annual 2139 0.218   0.467           226              0.472
-                      plan=monthly 2094 0.192   0.214            71              0.477
-     tenure_bucket=veteran (>24mo) 3985 0.195   0.374           260              0.484
-                       club=WADI-A  903 0.199   0.356            54              0.484
-                    plan=quarterly 2101 0.190   0.390           135              0.492
-                       club=WADI-C  886 0.173   0.366            51              0.494
-                       club=WADI-H  897 0.239   0.374            81              0.500
-                       club=WADI-G  927 0.270   0.508            97              0.509
-                       club=WADI-E  889 0.188   0.413            61              0.514
-                       club=WADI-F  917 0.239   0.466            97              0.517
-                       club=WADI-B 1031 0.233   0.525           130              0.545
-          tenure_bucket=new (<6mo)  537 0.318   0.462            78              0.547
-tenure_bucket=established (6-24mo) 3831 0.256   0.533           441              0.563
-                       club=WADI-D  852 0.277   0.483            82              0.583
-                       club=WADI-I 1051 0.257   0.570           126              0.617
-                      plan=student 2019 0.327   0.655           347              0.623
+[slice report, global threshold]
+                             slice    n  rate  coverage  recall  false_alarms  net_value_sar  average_precision
+                           overall 8353 0.231     0.200   0.462           779        92025.0              0.530
+                       plan=annual 2139 0.218     0.208   0.467           226        21600.0              0.472
+                      plan=monthly 2094 0.192     0.075   0.214            71         8975.0              0.477
+                    plan=quarterly 2101 0.190     0.139   0.390           135        16125.0              0.492
+                      plan=student 2019 0.327     0.386   0.655           347        45325.0              0.623
+          tenure_bucket=new (<6mo)  396 0.316     0.295   0.480            57         6075.0              0.560
+tenure_bucket=established (6-23mo) 3763 0.259     0.254   0.529           441        53475.0              0.559
+     tenure_bucket=veteran (24+mo) 4194 0.197     0.142   0.382           281        32475.0              0.492
+                       club=WADI-A  903 0.199     0.131   0.356            54         6650.0              0.484
+                       club=WADI-B 1031 0.233     0.248   0.525           130        12500.0              0.545
+                       club=WADI-C  886 0.173     0.121   0.366            51         5725.0              0.494
+                       club=WADI-D  852 0.277     0.230   0.483            82        12200.0              0.583
+                       club=WADI-E  889 0.188     0.146   0.413            61         7100.0              0.514
+                       club=WADI-F  917 0.239     0.217   0.466            97        10325.0              0.517
+                       club=WADI-G  927 0.270     0.242   0.508            97        13450.0              0.509
+                       club=WADI-H  897 0.239     0.179   0.374            81         7975.0              0.500
+                       club=WADI-I 1051 0.257     0.266   0.570           126        16100.0              0.617
 
-[weakest-slice experiment: global vs per-plan relative threshold]
-{
-  "global_threshold": [
-    {
-      "slice": "overall",
-      "n": 8353,
-      "coverage": 0.2,
-      "net_value_sar": 92025.0,
-      "recall": 0.462
-    },
-    {
-      "slice": "plan=annual",
-      "n": 2139,
-      "coverage": 0.208,
-      "net_value_sar": 21600.0,
-      "recall": 0.467
-    },
-    {
-      "slice": "plan=monthly",
-      "n": 2094,
-      "coverage": 0.075,
-      "net_value_sar": 8975.0,
-      "recall": 0.214
-    },
-    {
-      "slice": "plan=quarterly",
-      "n": 2101,
-      "coverage": 0.139,
-      "net_value_sar": 16125.0,
-      "recall": 0.39
-    },
-    {
-      "slice": "plan=student",
-      "n": 2019,
-      "coverage": 0.386,
-      "net_value_sar": 45325.0,
-      "recall": 0.655
-    }
-  ],
-  "per_plan_relative_threshold": [
-    {
-      "slice": "overall",
-      "n": 8353,
-      "coverage": 0.2,
-      "net_value_sar": 89300.0,
-      "recall": 0.453
-    },
-    {
-      "slice": "plan=annual",
-      "n": 2139,
-      "coverage": 0.2,
-      "net_value_sar": 20800.0,
-      "recall": 0.45
-    },
-    {
-      "slice": "plan=monthly",
-      "n": 2094,
-      "coverage": 0.2,
-      "net_value_sar": 18925.0,
-      "recall": 0.488
-    },
-    {
-      "slice": "plan=quarterly",
-      "n": 2101,
-      "coverage": 0.2,
-      "net_value_sar": 19025.0,
-      "recall": 0.492
-    },
-    {
-      "slice": "plan=student",
-      "n": 2019,
-      "coverage": 0.2,
-      "net_value_sar": 30550.0,
-      "recall": 0.411
-    }
-  ]
-}
+[weakest-slice experiment: effect of per-plan capacity on every slice]
+                             slice  coverage | global threshold  coverage | per-plan capacity  recall | global threshold  recall | per-plan capacity  false_alarms | global threshold  false_alarms | per-plan capacity  net_value_sar | global threshold  net_value_sar | per-plan capacity
+                           overall                        0.200                         0.200                      0.462                       0.453                            779.0                             798.0                           92025.0                            89300.0
+                       plan=annual                        0.208                         0.200                      0.467                       0.450                            226.0                             218.0                           21600.0                            20800.0
+                      plan=monthly                        0.075                         0.200                      0.214                       0.488                             71.0                             223.0                            8975.0                            18925.0
+                    plan=quarterly                        0.139                         0.200                      0.390                       0.492                            135.0                             224.0                           16125.0                            19025.0
+                      plan=student                        0.386                         0.200                      0.655                       0.411                            347.0                             133.0                           45325.0                            30550.0
+          tenure_bucket=new (<6mo)                        0.295                         0.285                      0.480                       0.480                             57.0                              53.0                            6075.0                             6175.0
+tenure_bucket=established (6-23mo)                        0.254                         0.258                      0.529                       0.519                            441.0                             462.0                           53475.0                            51825.0
+     tenure_bucket=veteran (24+mo)                        0.142                         0.141                      0.382                       0.371                            281.0                             283.0                           32475.0                            31300.0
+                       club=WADI-A                        0.131                         0.124                      0.356                       0.328                             54.0                              53.0                            6650.0                             6050.0
+                       club=WADI-B                        0.248                         0.250                      0.525                       0.550                            130.0                             126.0                           12500.0                            13350.0
+                       club=WADI-C                        0.121                         0.102                      0.366                       0.340                             51.0                              38.0                            5725.0                             5550.0
+                       club=WADI-D                        0.230                         0.268                      0.483                       0.496                             82.0                             111.0                           12200.0                            11850.0
+                       club=WADI-E                        0.146                         0.123                      0.413                       0.359                             61.0                              49.0                            7100.0                             6275.0
+                       club=WADI-F                        0.217                         0.209                      0.466                       0.411                             97.0                             102.0                           10325.0                             8700.0
+                       club=WADI-G                        0.242                         0.243                      0.508                       0.480                             97.0                             105.0                           13450.0                            12375.0
+                       club=WADI-H                        0.179                         0.192                      0.374                       0.411                             81.0                              84.0                            7975.0                             8900.0
+                       club=WADI-I                        0.266                         0.272                      0.570                       0.578                            126.0                             130.0                           16100.0                            16250.0
 
 [paired comparison, held-out test block]
 {

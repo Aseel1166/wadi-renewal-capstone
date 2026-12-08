@@ -107,51 +107,22 @@ def main(argv: list[str] | None = None) -> None:
     print("\n[decision value on validation rows (out-of-fold)]")
     print(validation_decisions[validation_decisions["fold"] == "all"].to_string(index=False))
 
-    # --- 7. Error analysis by slice + one tested change ---
-    slice_report = slices.full_slice_report(oof, thr_info["chosen_threshold"])
+    # --- 7. Error analysis by slice + one tested change, effect reported on every slice ---
+    called_global = oof["proba"].to_numpy() >= thr_info["chosen_threshold"]
+    slice_report = slices.full_slice_report(oof, called_global)
     slice_report.to_csv(tables_dir / "slice_report.csv", index=False)
-    print("\n[slice report]"); print(slice_report.sort_values("average_precision").to_string(index=False))
+    print("\n[slice report, global threshold]"); print(slice_report.to_string(index=False))
 
-    oof_perplan = oof.copy()
-    oof_perplan["called_global"] = oof_perplan["proba"] >= thr_info["chosen_threshold"]
-    oof_perplan["plan_threshold"] = oof_perplan.groupby("plan")["proba"].transform(lambda s: s.quantile(1 - args.capacity))
-    oof_perplan["called_perplan"] = oof_perplan["proba"] >= oof_perplan["plan_threshold"]
-
-    def _policy_rows(called_col: str) -> list[dict]:
-        y = oof_perplan["y_true"].to_numpy()
-        values = threshold.row_value(y)
-        called = oof_perplan[called_col].to_numpy()
-        out = [
-            {
-                "slice": "overall",
-                "n": len(oof_perplan),
-                "coverage": round(float(called.mean()), 3),
-                "net_value_sar": float(values[called].sum()),
-                "recall": round(float(y[called].sum() / y.sum()), 3),
-            }
-        ]
-        for plan, g in oof_perplan.groupby("plan"):
-            c = g[called_col].to_numpy()
-            yy = g["y_true"].to_numpy()
-            group_values = values[g.index.to_numpy()]
-            out.append(
-                {
-                    "slice": f"plan={plan}",
-                    "n": len(g),
-                    "coverage": round(float(c.mean()), 3),
-                    "net_value_sar": float(group_values[c].sum()),
-                    "recall": round(float(yy[c].sum() / yy.sum()), 3) if yy.sum() else None,
-                }
-            )
-        return out
-
-    policy_experiment = {
-        "global_threshold": _policy_rows("called_global"),
-        "per_plan_relative_threshold": _policy_rows("called_perplan"),
-    }
-    (tables_dir / "weakest_slice_experiment.json").write_text(json.dumps(policy_experiment, indent=2))
-    print("\n[weakest-slice experiment: global vs per-plan relative threshold]")
-    print(json.dumps(policy_experiment, indent=2))
+    policy_experiment = slices.compare_policies(
+        oof,
+        {
+            "global threshold": called_global,
+            "per-plan capacity": slices.per_plan_capacity_calls(oof, args.capacity),
+        },
+    )
+    policy_experiment.to_csv(tables_dir / "weakest_slice_experiment.csv", index=False)
+    print("\n[weakest-slice experiment: effect of per-plan capacity on every slice]")
+    print(policy_experiment.to_string(index=False))
 
     # --- 8. Paired comparison with uncertainty (challenger vs baseline, held-out test) ---
     final_hgb = clone(make_hgb_pipeline())
