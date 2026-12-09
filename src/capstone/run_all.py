@@ -44,7 +44,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--out-dir", type=Path, default=ROOT / "reports",
                         help="where tables/ and figures/ are written (default: reports/)")
     parser.add_argument("--open", action="store_true",
-                        help="open the interactive dashboard in the browser when the run finishes")
+                        help="start the Streamlit dashboard on this run's results when it finishes")
     return parser.parse_args(argv)
 
 
@@ -150,7 +150,7 @@ def main(argv: list[str] | None = None) -> None:
     (tables_dir / "comparison.json").write_text(json.dumps(comparison, indent=2))
     print("\n[paired comparison, held-out test block]"); print(json.dumps(comparison, indent=2))
 
-    # --- Interactive dashboard (one self-contained HTML file) ---
+    # --- Data for the Streamlit dashboard (src/capstone/app.py) ---
     dashboard_path = dashboard.write(
         dashboard.build_payload(
             settings=settings, df=df, dev=dev, test=test,
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> None:
             leak_scores=leak_scores, cv_results=cv_results, oof=oof, thr_info=thr_info,
             test_proba=test_proba_linear, supporting=supporting, comparison=comparison,
         ),
-        args.out_dir / "dashboard.html",
+        args.out_dir,
     )
 
     def _rel(path: Path) -> str:
@@ -168,9 +168,10 @@ def main(argv: list[str] | None = None) -> None:
             return str(path)
 
     print(f"\nDone. Tables in {_rel(tables_dir)}, figures in {_rel(figures_dir)}.")
-    print(f"Dashboard: {_rel(dashboard_path)}  (open it with: uv run python -m capstone.dashboard)")
+    hint = "" if args.out_dir.resolve() == (ROOT / "reports").resolve() else f" {_rel(args.out_dir)}"
+    print(f"Dashboard data: {_rel(dashboard_path)}  (open it with: uv run python -m capstone.dashboard{hint})")
     if args.open:
-        dashboard.open_in_browser(dashboard_path)
+        dashboard.launch(args.out_dir)
 
 
 if __name__ == "__main__":

@@ -110,7 +110,7 @@ Mean and spread (std) over 5 chronological folds, dev set, leaks already removed
 | Majority / no action | 0.230 | 0.030 | 0.500 | 0.000 |
 | Baseline (card rule) | 0.288 | 0.034 | 0.580 | 0.010 |
 | Regularised linear model (logistic regression, L2) | **0.533** | 0.025 | **0.789** | 0.013 |
-| Gradient-boosted trees (HistGradientBoostingClassifier) | 0.509 | 0.034 | 0.775 | 0.018 |
+| Gradient-boosted trees (HistGradientBoostingClassifier) | 0.508 | 0.034 | 0.775 | 0.018 |
 
 The regularised linear model beats gradient-boosted trees on all 5 folds, not just on
 average. I checked this rather than assuming it. Four gradient-boosted settings were
@@ -121,10 +121,10 @@ compared on the same folds (`reports/tables/hgb_configurations.csv`):
 | sklearn defaults (31 leaves, learning rate 0.1) | 0.475 | 0.051 |
 | Shallower trees (7 leaves) | 0.510 | 0.035 |
 | + lower learning rate (0.03, 300 iterations) | 0.510 | 0.034 |
-| + L2 1.0 and min 50 rows per leaf (**final**) | 0.509 | 0.034 |
+| + L2 1.0 and min 50 rows per leaf (**final**) | 0.508 | 0.034 |
 
 Shallower trees close most of the gap to the linear model, and the last three settings
-are within 0.001 AP of each other, well inside the fold-to-fold spread. I kept the most
+are within about 0.001 AP of each other, well inside the fold-to-fold spread. I kept the most
 regularised one. None of them reaches the linear model (0.533). The signal in this
 feature set is close to linear, and the training folds are small, so the extra
 flexibility of boosted trees does not pay for itself here. §8 confirms this on the
@@ -301,21 +301,22 @@ in `capstone.data.SEED`) is used everywhere randomness appears (model fitting an
 reproduces the exact numbers in this file. `reports/run_log.txt` is the console output
 of that run.
 
-**Interactive dashboard.** `run_all` also writes `reports/dashboard.html`: one
-self-contained page (no server, no internet, Arabic and English) that walks through all
-nine requirements with the charts and tables above. Open it with:
+**Interactive dashboard.** `run_all` also writes `reports/dashboard_data.json`, which a
+Streamlit app (`src/capstone/app.py`, Arabic and English) turns into a walkthrough of all
+nine requirements with the charts and tables above. Start it with:
 
 ```
 uv run python -m capstone.dashboard
 ```
 
-It embeds the out-of-fold dev predictions and the test-block predictions, so moving the
-capacity or threshold sliders recomputes coverage, recall, false alarms, net value, the
-slice table and the per-plan experiment instantly, with the same rules as
-`capstone.threshold`. A slider setting is a what-if. The official numbers are the ones
-at the original settings, and the page marks any other setting as a what-if. A setting
-can also be opened from the address, e.g. `dashboard.html?capacity=30`,
-`?threshold=0.25` or `?lang=en`.
+It opens at `http://localhost:8501`. The sidebar has a capacity slider and an
+automatic/manual threshold. Moving them recomputes coverage, recall, false alarms, net
+value, the slice table and the per-plan experiment with the project's own functions
+(`capstone.threshold.evaluate_calls`, `capstone.slices`), so the numbers match `run_all`
+exactly (`tests/test_dashboard_app.py` checks this). A slider setting is a what-if, and the
+page labels it as one; the official numbers are the ones at the original settings. The
+sidebar can also retrain with a different test start or fold count: it runs `run_all` into
+`runs/` and switches the page to that run.
 
 **What-if reruns.** The split, number of folds, capacity and threshold can be changed
 from the command line. Use `--out-dir` so the committed results in `reports/` are not
@@ -326,7 +327,7 @@ uv run python -m capstone.run_all --test-start 2026-03-01 --out-dir runs/split_m
 uv run python -m capstone.run_all --folds 3 --out-dir runs/three_folds
 uv run python -m capstone.run_all --capacity 0.30 --out-dir runs/capacity_30
 uv run python -m capstone.run_all --threshold 0.25 --out-dir runs/threshold_025
-uv run python -m capstone.dashboard runs/split_march/dashboard.html
+uv run python -m capstone.dashboard runs/split_march
 ```
 
 `--threshold` forces a fixed operating probability instead of `max(break-even,
@@ -334,5 +335,5 @@ capacity)`. Each run records its settings in `tables/run_settings.json`. `runs/`
 git-ignored.
 
 **Environment:** Python 3.11 (pinned in `.python-version`, so `uv` picks the same interpreter). Dependencies are pinned in `pyproject.toml` and locked in
-`uv.lock` (pandas 2.2.3, scikit-learn 1.5.2, scipy 1.14.1, matplotlib 3.9.2; pytest 8.3.3
-for tests). `uv sync` reproduces that exact environment from the lock file.
+`uv.lock` (pandas 2.2.3, scikit-learn 1.5.2, scipy 1.14.1, matplotlib 3.9.2, streamlit 1.68.0 for the
+dashboard; pytest 8.3.3 for tests). `uv sync` reproduces that exact environment from the lock file.
