@@ -3,21 +3,23 @@
     uv run python -m capstone.dashboard            # committed results in reports/
     uv run python -m capstone.dashboard runs/xyz   # a what-if run
 
-Reads <run>/dashboard_data.json written by capstone.run_all. Capacity and threshold
-changes are recomputed live with the project's own functions (capstone.threshold and
-capstone.slices), so the numbers match run_all exactly. A different split or fold count
-needs retraining: the sidebar can start that run (it calls capstone.run_all).
+Reads <run>/dashboard_data.json written by capstone.run_all. A home page maps every
+requirement of the AE-201 capstone guideline (quoted word for word) to what this project
+did, then one page per requirement shows the evidence. Capacity and threshold changes are
+recomputed live with the project's own functions (capstone.threshold, capstone.slices), so
+the numbers match run_all exactly. A different split or fold count needs retraining: the
+validation page can start that run (it calls capstone.run_all).
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
-from decimal import ROUND_HALF_UP, Decimal
 import html
 import json
 import subprocess
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import altair as alt
@@ -30,287 +32,156 @@ from capstone.dashboard import DATA_NAME, ROOT
 from capstone.slices import full_slice_report, per_plan_capacity_calls
 from capstone.threshold import evaluate_calls
 
-
-def ev(y: np.ndarray, called: np.ndarray) -> dict:
-    """capstone.threshold.evaluate_calls plus the row count."""
-    return {**evaluate_calls(y, called), "n": len(y)}
-
-# ----------------------------------------------------------------------------- style
+# ============================================================================ look
 S1, S2, S3, S4 = "#257de0", "#f47230", "#00b894", "#f2a600"   # validated categorical order
-MUTED, TEXT, TEXT2, GRID, AXIS = "#c9ced6", "#191919", "#5f6368", "#e7e7e7", "#c2c2c2"
-GOOD, BAD = "#006c10", "#b3261e"
-FONT = "system-ui, -apple-system, Segoe UI, Tahoma, sans-serif"
+MUTED, TEXT, TEXT2, GRID, AXIS = "#c3c9d2", "#14213d", "#4b5563", "#e5e7eb", "#b8bec8"
+GOOD = "#0a7a2f"
+FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif'
 
 CSS = """
 <style>
-html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, textarea, select,
-.stMarkdown, [data-testid="stWidgetLabel"], [data-testid="stCaptionContainer"], [data-baseweb="tab"] {
-  font-family: "Segoe UI", system-ui, -apple-system, Tahoma, "Noto Sans Arabic", sans-serif !important;
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, select, textarea,
+.stMarkdown, [data-testid="stWidgetLabel"], [data-testid="stCaptionContainer"], [data-testid="stExpander"] summary {
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif !important;
 }
-[data-testid="stMainBlockContainer"] { padding-top: 2.2rem; max-width: 1240px; }
-[data-testid="stHeading"] h3 { font-size: 1.12rem; font-weight: 650; padding: .6rem 0 .1rem; }
-[data-testid="stSidebar"] h3 { font-size: 1rem; }
-h1, h2, h3 { letter-spacing: -0.01em; }
-.hero-title { font-size: 2rem; font-weight: 700; margin: 0 0 .25rem; line-height: 1.25; }
-.hero-sub { color: #5f6368; margin: 0 0 1rem; max-width: 820px; }
-.badges { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 1rem; }
-.badge { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #e3e5e8; color: #5f6368; }
-.badge.warn { background: #fff6e0; border-color: #f3d58a; color: #191919; }
-.kpis { display: grid; grid-template-columns: 1.7fr repeat(4, 1fr); gap: 12px; margin: .25rem 0 .5rem; }
-.kpi { background: #fff; border: 1px solid #e3e5e8; border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
-.kpi .lbl { font-size: 13px; color: #5f6368; }
-.kpi .val { font-size: 28px; font-weight: 700; margin-top: 2px; unicode-bidi: plaintext; }
-.kpi.hero { background: linear-gradient(135deg, #f2f7fe 0%, #ffffff 70%); border-color: #cfe1f8; }
-.kpi.hero .val { font-size: 46px; line-height: 1.1; color: #0e3d7e; }
-.kpi .sub { font-size: 12.5px; color: #5f6368; margin-top: 2px; }
-.kpi .sub b.good { color: #006c10; }
-.kpi .sub b.bad { color: #b3261e; }
-.card { background: #fff; border: 1px solid #e3e5e8; border-radius: 14px; padding: 14px 16px; height: 100%; }
-.card .k { font-size: 12.5px; color: #5f6368; margin-bottom: 2px; }
-.card .v { font-size: 14.5px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.callout { border-radius: 12px; padding: 12px 14px; margin: .5rem 0; font-size: 14.5px; line-height: 1.65; }
-.callout.info { background: #eef5fd; }
-.callout.bad { background: #fdecea; }
-.callout.good { background: #e8f5ea; }
-.callout b { font-weight: 650; }
-table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #fff; border-radius: 12px; overflow: hidden; }
-table.t th, table.t td { padding: 8px 10px; border-bottom: 1px solid #eceef1; text-align: start; }
-table.t th { color: #5f6368; font-weight: 500; font-size: 12.5px; background: #fafbfc; }
+html { font-size: 17px; }
+[data-testid="stMainBlockContainer"] { padding-top: 1.6rem; padding-bottom: 4rem; max-width: 1180px; }
+.stMarkdown p, .stMarkdown li { font-size: 1.06rem; line-height: 1.85; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { font-size: 1rem; font-weight: 600; }
+[data-testid="stSidebar"] [role="radiogroup"] label p { font-size: 1.02rem; }
+[data-testid="stSidebar"] [role="radiogroup"] label { padding: 5px 4px; }
+[data-testid="stWidgetLabel"] p { font-size: 1rem; }
+[data-testid="stExpander"] summary p { font-size: 1.02rem; font-weight: 600; }
+.stButton button p { font-size: 1rem; font-weight: 600; }
+
+.banner { background: linear-gradient(120deg, #0e3d7e 0%, #1b64be 60%, #2f86e6 100%); color: #fff;
+  border-radius: 22px; padding: 30px 34px; margin-bottom: 22px; box-shadow: 0 14px 34px -18px rgba(14,61,126,.7); }
+.banner .kicker { font-size: .95rem; opacity: .85; margin-bottom: 6px; }
+.banner h1 { color: #fff; font-size: 2.15rem; line-height: 1.35; margin: 0 0 10px; font-weight: 700; padding: 0; }
+.banner p { font-size: 1.15rem; line-height: 1.8; margin: 0; opacity: .96; }
+.banner b { color: #ffe08a; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 6px 0 10px; }
+.kpi { background: #fff; border: 1px solid #e3e7ee; border-radius: 18px; padding: 18px 20px; box-shadow: 0 2px 8px -4px rgba(16,24,40,.10); }
+.kpi .lbl { font-size: .98rem; color: #4b5563; font-weight: 500; }
+.kpi .val { font-size: clamp(1.7rem, 2.35vw, 2.5rem); white-space: nowrap; font-weight: 700; color: #14213d; line-height: 1.25; margin-top: 4px; unicode-bidi: plaintext; }
+.kpi .sub { font-size: .92rem; color: #4b5563; margin-top: 4px; line-height: 1.6; }
+.kpi.main { background: linear-gradient(140deg, #eaf3fe, #ffffff 75%); border-color: #c7dcf6; }
+.kpi.main .val { color: #0e3d7e; }
+
+.sec { font-size: 1.45rem; font-weight: 700; color: #14213d; margin: 26px 0 10px; }
+.sec small { font-size: .95rem; font-weight: 500; color: #4b5563; margin-inline-start: 8px; }
+
+.req-card { background: #fff; border: 1px solid #e3e7ee; border-radius: 18px; padding: 16px 18px 10px; min-height: 200px; margin-bottom: 6px; }
+.req-card .top { display: flex; align-items: center; gap: 10px; }
+.num { flex: none; width: 38px; height: 38px; border-radius: 50%; background: #1b64be; color: #fff; display: grid;
+  place-items: center; font-weight: 700; font-size: 1.05rem; }
+.req-card .t { font-size: 1.12rem; font-weight: 700; color: #14213d; line-height: 1.4; }
+.req-card .en { font-size: .85rem; color: #6b7280; }
+.req-card .w { font-size: .82rem; color: #1b64be; font-weight: 600; }
+.req-card .res { font-size: .98rem; color: #1f2937; margin-top: 10px; line-height: 1.7; }
+.done { display: inline-block; background: #e6f4ea; color: #0a7a2f; font-weight: 700; font-size: .85rem; border-radius: 999px; padding: 2px 10px; }
+
+.page-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.page-head .num { width: 52px; height: 52px; font-size: 1.4rem; }
+.page-head h1 { font-size: 2rem; margin: 0; padding: 0; text-align: start; color: #14213d; font-weight: 700; line-height: 1.3; }
+.page-head .en { font-size: 1rem; color: #6b7280; }
+
+.pdf { background: #f8fafc; border: 1px solid #dbe3ee; border-inline-start: 6px solid #1b64be; border-radius: 14px;
+  padding: 16px 20px; margin: 0 0 18px; }
+.pdf .lbl { font-size: .9rem; font-weight: 700; color: #1b64be; margin-bottom: 6px; }
+.pdf .quote { direction: ltr; text-align: left; font-size: 1.08rem; line-height: 1.75; color: #14213d; font-style: italic; }
+.pdf .tr { font-size: 1.04rem; line-height: 1.85; color: #374151; margin-top: 8px; }
+
+table.chk { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; overflow: hidden; margin: 4px 0 14px; }
+table.chk th { background: #f3f6fa; color: #374151; font-size: .95rem; font-weight: 600; padding: 11px 14px; text-align: start; }
+table.chk td { padding: 12px 14px; border-top: 1px solid #edf0f4; font-size: 1.02rem; line-height: 1.75; vertical-align: top; text-align: start; }
+table.chk td.item { font-weight: 600; color: #14213d; width: 28%; }
+table.chk td.ok { width: 56px; text-align: center; font-size: 1.25rem; }
+
+table.t { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; overflow: hidden; margin: 6px 0; }
+table.t th { background: #f3f6fa; color: #374151; font-weight: 600; font-size: .95rem; padding: 10px 12px; text-align: start; }
+table.t td { padding: 10px 12px; border-top: 1px solid #edf0f4; font-size: 1rem; text-align: start; }
 table.t td.n, table.t th.n { text-align: end; font-variant-numeric: tabular-nums; direction: ltr; }
-table.t tr.hl td { background: #eef5fd; font-weight: 600; }
-.req { color: #5f6368; font-size: 13px; margin: -.4rem 0 .6rem; }
-div[data-testid="stTabs"] button p { font-size: 14.5px; }
+table.t tr.hl td { background: #eaf3fe; font-weight: 700; }
+
+.callout { border-radius: 14px; padding: 15px 18px; margin: 10px 0; font-size: 1.05rem; line-height: 1.85; }
+.callout.info { background: #eef5fd; border: 1px solid #d3e5fa; }
+.callout.bad { background: #fdeeec; border: 1px solid #f6d0cb; }
+.callout.good { background: #e9f6ec; border: 1px solid #c9e8d1; }
+.callout.warn { background: #fff6dc; border: 1px solid #f3dd9b; }
+.chart-title { font-size: 1.15rem; font-weight: 700; color: #14213d; margin: 18px 0 2px; }
+.chart-note { font-size: .98rem; color: #4b5563; margin: 0 0 6px; line-height: 1.7; }
 .vega-embed { direction: ltr; }
-@media (max-width: 900px) { .kpis, .grid3 { grid-template-columns: 1fr 1fr; } }
+pre, code { direction: ltr; unicode-bidi: isolate; }
+@media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } }
 </style>
 """
 RTL_CSS = """
 <style>
 [data-testid="stMainBlockContainer"] { direction: rtl; text-align: right; }
-[data-testid="stSidebar"] [data-testid="stWidgetLabel"], [data-testid="stSidebar"] [data-testid="stHeading"],
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"], [data-testid="stSidebar"] summary { direction: rtl; text-align: right; }
-[data-testid="stMainBlockContainer"] .vega-embed, [data-testid="stCode"], pre, code { direction: ltr; text-align: left; }
-div[data-testid="stTabs"] [data-baseweb="tab-list"] { direction: rtl; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] { direction: rtl; text-align: right; }
+[data-testid="stMainBlockContainer"] .vega-embed, [data-testid="stCode"] { direction: ltr; text-align: left; }
+[data-baseweb="slider"] { direction: ltr; }
 </style>
 """
 
-# ----------------------------------------------------------------------------- text
-TXT = {
-    "ar": {
-        "page": "نتائج مشروع وادي",
-        "title": "مين من الأعضاء ما راح يجدد؟ ومين نتصل فيه؟",
-        "sub": "نتائج مشروع التنبؤ بعدم تجديد عضويات أندية وادي، مرتبة حسب المتطلبات التسعة. غيّر الـ capacity أو الـ threshold من الشريط الجانبي، وكل الأرقام والرسوم تنحسب من جديد من توقعات الموديل نفسها.",
-        "side_view": "العرض", "lang": "اللغة", "run": "نتائج أي تشغيل؟", "run_main": "النتائج الرسمية (reports)",
-        "side_decision": "قاعدة القرار", "capacity": "نسبة الأعضاء اللي نقدر نتصل فيهم (capacity)",
-        "mode": "طريقة الـ threshold", "mode_auto": "تلقائي من التكاليف", "mode_manual": "يدوي",
-        "thr": "الـ threshold (p*)", "reset": "رجوع للإعدادات الأصلية",
-        "side_rerun": "إعادة تدريب بإعدادات مختلفة", "rerun_note": "تغيير تاريخ الـ test أو عدد الـ folds يحتاج إعادة تدريب (حوالي 30 ثانية). النتائج تنحفظ في runs/ وما تلمس الرسمية.",
-        "test_start": "بداية فترة الاختبار", "folds": "عدد الـ folds", "rerun_btn": "شغّل الـ pipeline", "running": "يتدرب الموديل…",
-        "rerun_done": "خلص التشغيل: {d}", "rerun_fail": "فشل التشغيل. التفاصيل:",
-        "b_run": "التشغيل: {r}", "b_settings": "test من {t} · {f} folds", "b_whatif": "سيناريو what-if: الأرقام الرسمية بالإعدادات الأصلية",
-        "k_hero": "صافي التوفير المتوقع على فترة الاختبار", "k_hero_sub": "مقابل <b class='{c}'>{v}</b> لقاعدة الزيارات البسيطة",
-        "k_calls": "عدد الاتصالات", "k_calls_sub": "{p} من العضويات المنتهية",
-        "k_recall": "اللي التقطناهم من اللي ما جددوا", "k_recall_sub": "{n} من {m} عضو",
-        "k_fa": "اتصالات بدون داعي", "k_fa_sub": "أعضاء كانوا بيجددون أصلاً",
-        "k_ap": "جودة الترتيب (AP)", "k_ap_sub": "مقابل {v} لو اخترنا عشوائياً",
-        "tabs": ["١ · التأطير", "٢ · خطوط الأساس", "٣ · التحقق", "٤ · التسريب", "٥ · الموديلات", "٦ · الـ threshold", "٧ · الشرائح", "٨ · المقارنة", "٩ · المسؤولية"],
-        "req": "المتطلب {n}: {name}",
-        "f_decision": "القرار", "f_decision_v": "نتصل بالعضو قبل نهاية اشتراكه بعرض استبقاء أو لا",
-        "f_target": "الهدف", "f_target_v": "lapsed = 1 لو ما جدد",
-        "f_unit": "وحدة التنبؤ ولحظته", "f_unit_v": "عضوية وحدة قبل period_end، بالمعلومات المتوفرة وقتها بس",
-        "f_pop": "المجتمع", "f_pop_v": "كل العضويات اللي تنتهي: {n} صف، {m} عضو",
-        "f_costs": "التكاليف", "f_costs_v": "الاتصال {c} ريال · ينجح مرة من 4 · عدم التجديد يخسرنا {l} ريال · نقدر نتصل بـ {cap}",
-        "f_excl": "أعمدة مستبعدة", "f_excl_v": "row_id و member_id (معرّفات) · period_end (للتقسيم بس) · exit_survey_score و member_lapse_rate (تسريب)",
-        "split_h": "تقسيم البيانات حسب الزمن", "dev": "فترة التطوير (dev)", "test": "فترة الاختبار (test)",
-        "split_note": "فترة التطوير تُستخدم لكل القرارات، وفترة الاختبار تنفتح مرة وحدة في النهاية.",
-        "base_note": "كل السياسات على نفس صفوف التحقق (out-of-fold)، وتتحدث مع الشريط الجانبي.",
-        "p_nobody": "لا نتصل بأحد (no-action)", "p_rule": "قاعدة: زيارات آخر 30 يوم ≤ {k}", "p_model": "الموديل عند p*",
-        "rule_why": "<b>ليش ≤ {k} زيارات؟</b> هالمجموعة {s} من الأعضاء ونسبة عدم تجديدهم {r} مقابل {b} للكل، يعني الضعف تقريباً. وهي قاعدة يقدر الموظف يطبقها من ورقة مطبوعة.",
-        "c_policy": "السياسة", "c_calls": "اتصالات", "c_cov": "التغطية", "c_recall": "Recall", "c_fa": "إنذارات كاذبة",
-        "c_value": "صافي القيمة (ريال)", "c_rows": "الصفوف", "c_ap": "AP",
-        "pipe_h": "الـ pipeline",
-        "pipe": [
-            "الأعمدة الرقمية: تعبئة القيم الناقصة بالوسيط ثم توحيد المقياس (StandardScaler).",
-            "الأعمدة الفئوية: تعبئة بالقيمة الأكثر تكراراً ثم one-hot encoding.",
-            "كل التجهيز يتدرب على صفوف التدريب بس في كل fold، داخل Pipeline واحد.",
-            "الـ gradient boosting يتعامل مع القيم الناقصة والفئات بنفسه.",
-            "التحقق زمني وما هو عشوائي: كل fold يتدرب على تواريخ قبل تواريخ التحقق، لأن الاستخدام الحقيقي هو توقع الفترة الجاية من اللي قبلها.",
-            "التقسيم على التواريخ مو على الصفوف، فما فيه يوم ينقسم بين التدريب والتحقق.",
-        ],
-        "folds_h": "الـ folds (expanding window)", "folds_note": "التدريب يكبر مع كل fold، والتحقق دايماً بعده زمنياً.",
-        "train": "تدريب", "validation": "تحقق", "fold": "Fold",
-        "leak_h": "طريقة الاكتشاف",
-        "leak1": "<b>⚠ exit_survey_score</b><br>استبيان خروج، يعني ما يوجد إلا بعد ما يطلع العضو. القيمة 0 في كل الـ {a} صف اللي جددوا، ومن 1 لـ 5 في كل الـ {b} صف اللي ما جددوا: فصل كامل.",
-        "leak2": "<b>⚠ member_lapse_rate</b><br>قيمة ثابتة لكل عضو في كل صفوفه مهما تغير التاريخ ({m} عضو). وتطابق بالضبط نسبة عدم التجديد الفعلية عند {e} من الأعضاء (ارتباط {c}). يعني هي الهدف نفسه محسوب على صفوف العضو، ومنها صفوف مستقبلية.",
-        "leak_chart": "الدرجة قبل وبعد حذف التسريب", "leak_note": "AP لـ logistic regression على نفس الـ folds. لو AP = 1 فالموديل يغش.",
-        "m_mean": "المتوسط ± الانحراف المعياري", "m_mean_note": "النقطة = المتوسط، والخط = ± انحراف معياري واحد.",
-        "m_folds": "كل fold لحاله", "m_folds_note": "الـ logistic regression فوق الـ gradient boosting في كل الـ folds، مو بس بالمتوسط.",
-        "m_hgb": "إعدادات gradient boosting اللي جربناها", "m_hgb_note": "على نفس الـ folds. الفروق بين آخر ثلاث إعدادات حوالي 0.001 بس (ضوضاء)، وما فيه وحد منها يوصل للموديل الخطي.",
-        "thr_explain": "الاتصال يستاهل لو 0.25 × {l} × p > {c}، يعني p > {be}. وعشان ما نتجاوز الـ capacity لازم p ≥ {cap}. فالـ threshold = الأكبر بينهم = <b>{p}</b>.",
-        "thr_manual": "الـ threshold مثبت يدوياً على <b>{p}</b>. (نقطة التعادل {be}، وحد الـ capacity {cap}.)",
-        "pol_dev": "صفوف التحقق (dev, out-of-fold)", "pol_test": "فترة الاختبار", "pol_test_rule": "فترة الاختبار: القاعدة", "pol_test_none": "فترة الاختبار: لا اتصال",
-        "value_h": "صافي القيمة حسب نسبة الاتصال", "value_note": "نتصل بالأعلى خطراً أولاً. الخطوط العمودية = الـ capacity ونقطة التعادل، والنقطة = السياسة الحالية.",
-        "pr_h": "Precision-Recall", "pr_note": "على توقعات out-of-fold. الخط الأفقي = نسبة عدم التجديد الأساسية، والنقطة = الـ threshold الحالي.",
-        "cal_h": "Calibration: هل الاحتمالات صادقة؟",
-        "cal_text": "الموديل يتوقع أقل من الواقع بشوي: متوسط توقعه {m} والفعلي {o} (Brier {b}). السبب إن نسبة عدم التجديد ترتفع مع الوقت، وكل fold يتدرب على فترة أقدم وأقل. ما يغير القرار هنا لأن الـ capacity هي اللي تحدد الـ threshold، بس هو سبب إضافي لتحديث الموديل دورياً.",
-        "coverage": "نسبة الاتصال", "net_value": "صافي القيمة (ريال)", "precision": "Precision", "recall": "Recall",
-        "predicted": "الاحتمال المتوقع", "observed": "النسبة الفعلية", "capacity_l": "capacity", "breakeven_l": "التعادل", "current": "الحالية",
-        "sl_h": "Recall لكل شريحة تحت سياستين", "sl_family": "نوع الشريحة",
-        "fam": {"plan": "خطة الاشتراك", "tenure_bucket": "مدة العضوية", "club": "النادي"},
-        "sl_note": "الأولى threshold واحد للكل، والثانية (التغيير اللي جربناه) أعلى نسبة داخل كل خطة اشتراك لحالها. نفس التغطية الإجمالية.",
-        "pol_global": "threshold واحد للكل", "pol_perplan": "حسب كل خطة",
-        "c_slice": "الشريحة", "c_n": "العدد", "c_rate": "نسبة عدم التجديد", "c_rg": "Recall (واحد)", "c_rp": "Recall (لكل خطة)", "c_vg": "القيمة (واحد)", "c_vp": "القيمة (لكل خطة)",
-        "weak": "<b>أضعف شريحة: الاشتراك الشهري.</b> الموديل يلتقط {r1} بس منهم مقابل {ro} للكل. جربنا أول شي إضافة visits_trend وما تغير شي (AP {a1} ← {a2})، لأنه مجموع خطي لعمودين موجودين أصلاً. الارتباط بين الزيارات وعدم التجديد متشابه في كل الخطط، فالمشكلة إن نسبتهم الأساسية أقل. لما جربنا الـ threshold لكل خطة، الـ recall الشهري صار {r2}، بس القيمة الإجمالية نزلت من {v1} إلى {v2}، فأبقينا الـ threshold الواحد.",
-        "ci_note": "gradient boosting (المنافس) ناقص logistic regression في AP، على نفس صفوف فترة الاختبار. فترة ثقة 95% من 10,000 bootstrap، والحد الأدنى للتحسن اللي يستاهل محدد مسبقاً.",
-        "ci_lbl": "فترة الثقة (95٪)", "mwe": "الحد الأدنى للتحسن", "zero": "لا فرق", "diff": "الفرق في AP",
-        "ci_bad": "✕ الفرق {d} بفترة ثقة [{lo}, {hi}]. الفترة كلها تحت الصفر، يعني المنافس أسوأ بثقة، وبعيد عن +{m} المطلوبة. <b>القرار: ما نعتمد المنافس ونبقى على logistic regression.</b>",
-        "ci_mid": "الفرق {d} بفترة ثقة [{lo}, {hi}]. الفترة ما تتجاوز +{m}، فما فيه دليل كافي. <b>القرار: نبقى على logistic regression.</b>",
-        "ci_good": "✓ الفرق {d} بفترة ثقة [{lo}, {hi}]، والفترة كلها فوق +{m}. <b>القرار: نعتمد المنافس.</b>",
-        "fn_h": "لو فاتنا عضو (false negative)", "fn": "العضو يطلع بدون أي عرض. وادي تخسر 600 ريال، والعضو يخسر فرصة يبقى بعرض كان ممكن يبيه.",
-        "fp_h": "لو اتصلنا بدون داعي (false positive)", "fp": "25 ريال من وقت الموظف، وعضو مخلص يجيه اتصال «هل بتطلع؟» ممكن يضايقه.",
-        "min_h": "البيانات الضرورية بس", "min": "استبعدنا المعرّفات والتسريب. تجربة الحذف: بدون age يصير AP {a}، بدون joined_channel {j}، وبدون payment_method {p} (مقابل {f}). كلها تفيد فأبقيناها. بس age معلومة شخصية، فلازم قبل التشغيل نتأكد إن الـ recall ما يظلم فئة عمرية.",
-        "lim_h": "حدود التحقق",
-        "lims": [
-            "ما نعرف الأثر السببي للاتصال: نسبة النجاح 1 من 4 والتكاليف مُعطاة، ما قسناها.",
-            "البيانات تتغير: نسبة عدم التجديد ارتفعت من {a} إلى {b}، فالـ threshold الثابت تجاوز الـ capacity في فترة الاختبار ({c}).",
-            "ما جربنا أندية أو خطط أو قنوات جديدة ما شافها الموديل.",
-            "فيه 75 صف يتكرر فيها نفس العضو بنفس التاريخ وبيانات مختلفة، والأغلب إنه تصادم في المعرّفات. أبقيناها، والتقسيم الزمني يحطها في نفس الجهة دايماً.",
-            "فترة اختبار وحدة (3 شهور تقريباً)، وعشان كذا المقارنة فيها فترة ثقة.",
-        ],
-        "repro_h": "إعادة التشغيل", "repro": "seed ثابت (201) وملف قفل (uv.lock) ونسخة Python مثبتة. نفس الأوامر تطلع نفس الأرقام بالضبط من نسخة نظيفة.",
-        "overall": "الكل", "table": "عرض الجدول",
-    },
-    "en": {
-        "page": "Wadi capstone results",
-        "title": "Which members won't renew, and who should we call?",
-        "sub": "Results of the Wadi Fitness Clubs non-renewal project, ordered by the nine requirements. Change capacity or the threshold in the sidebar and every number and chart is recomputed from the model's own predictions.",
-        "side_view": "View", "lang": "Language", "run": "Results of which run?", "run_main": "Official results (reports)",
-        "side_decision": "Decision rule", "capacity": "Share of members the team can call (capacity)",
-        "mode": "Threshold mode", "mode_auto": "Auto from costs", "mode_manual": "Manual",
-        "thr": "Threshold (p*)", "reset": "Reset to original settings",
-        "side_rerun": "Retrain with different settings", "rerun_note": "Changing the test start or the number of folds needs retraining (about 30 seconds). Results go to runs/ and leave the official ones untouched.",
-        "test_start": "Test block starts", "folds": "Number of folds", "rerun_btn": "Run the pipeline", "running": "Training…",
-        "rerun_done": "Run finished: {d}", "rerun_fail": "The run failed. Details:",
-        "b_run": "Run: {r}", "b_settings": "test from {t} · {f} folds", "b_whatif": "What-if scenario: official numbers use the original settings",
-        "k_hero": "Expected net saving on the test block", "k_hero_sub": "vs <b class='{c}'>{v}</b> for the simple visits rule",
-        "k_calls": "Calls made", "k_calls_sub": "{p} of expiring memberships",
-        "k_recall": "Share of lapsers caught", "k_recall_sub": "{n} of {m} members",
-        "k_fa": "Unneeded calls", "k_fa_sub": "members who would have renewed anyway",
-        "k_ap": "Ranking quality (AP)", "k_ap_sub": "vs {v} if we picked at random",
-        "tabs": ["1 · Framing", "2 · Baselines", "3 · Validation", "4 · Leakage", "5 · Models", "6 · Threshold", "7 · Slices", "8 · Comparison", "9 · Responsible use"],
-        "req": "Requirement {n}: {name}",
-        "f_decision": "Decision", "f_decision_v": "Call a member with a retention offer before their membership ends, or not",
-        "f_target": "Target", "f_target_v": "lapsed = 1 if not renewed",
-        "f_unit": "Unit and moment", "f_unit_v": "One membership just before period_end, using only what is known then",
-        "f_pop": "Population", "f_pop_v": "Every expiring membership: {n} rows, {m} members",
-        "f_costs": "Costs", "f_costs_v": "Call SAR {c} · works 1 in 4 · a lapse costs SAR {l} · can call {cap}",
-        "f_excl": "Excluded columns", "f_excl_v": "row_id, member_id (identifiers) · period_end (split only) · exit_survey_score, member_lapse_rate (leakage)",
-        "split_h": "Chronological split", "dev": "Dev period", "test": "Test block",
-        "split_note": "The dev period drives every decision; the test block is opened once at the end.",
-        "base_note": "All policies on the same out-of-fold validation rows; they follow the sidebar.",
-        "p_nobody": "Call nobody (no action)", "p_rule": "Rule: visits in last 30 days ≤ {k}", "p_model": "Model at p*",
-        "rule_why": "<b>Why ≤ {k} visits?</b> That group is {s} of members and lapses at {r} against {b} overall, about twice the base rate, and an agent can apply it from a printed list.",
-        "c_policy": "Policy", "c_calls": "Calls", "c_cov": "Coverage", "c_recall": "Recall", "c_fa": "False alarms",
-        "c_value": "Net value (SAR)", "c_rows": "Rows", "c_ap": "AP",
-        "pipe_h": "Pipeline",
-        "pipe": [
-            "Numeric columns: median imputation, then StandardScaler.",
-            "Categorical columns: most-frequent imputation, then one-hot encoding.",
-            "All preparation is fit on training rows only in each fold, inside one Pipeline.",
-            "Gradient boosting handles missing values and categories natively.",
-            "Validation is chronological, not random: each fold trains on dates before the dates it validates on, because real use predicts the next period from the past.",
-            "Folds are cut on dates, not rows, so no day is split between training and validation.",
-        ],
-        "folds_h": "Folds (expanding window)", "folds_note": "Training grows with each fold; validation always comes after it in time.",
-        "train": "Train", "validation": "Validation", "fold": "Fold",
-        "leak_h": "How each leak was found",
-        "leak1": "<b>⚠ exit_survey_score</b><br>An exit survey, so it only exists after a member leaves. It is 0 for all {a} renewed rows and 1–5 for all {b} lapsed rows: perfect separation.",
-        "leak2": "<b>⚠ member_lapse_rate</b><br>Constant per member across all their rows regardless of date ({m} members), and exactly equal to the member's observed lapse rate for {e} of members (correlation {c}). It is the target averaged over the member's rows, future ones included.",
-        "leak_chart": "Score before and after removing the leaks", "leak_note": "Logistic regression AP on the same folds. AP = 1 means the model is cheating.",
-        "m_mean": "Mean ± standard deviation", "m_mean_note": "Dot = mean; whisker = ± one standard deviation.",
-        "m_folds": "Fold by fold", "m_folds_note": "Logistic regression beats gradient boosting on every fold, not just on average.",
-        "m_hgb": "Gradient-boosted settings compared", "m_hgb_note": "Same folds. The last three settings are within about 0.001 AP (noise), and none reaches the linear model.",
-        "thr_explain": "A call pays if 0.25 × {l} × p > {c}, so p > {be}. Staying within capacity needs p ≥ {cap}. The threshold is the larger: <b>{p}</b>.",
-        "thr_manual": "Threshold fixed manually at <b>{p}</b>. (Break-even {be}, capacity cut-off {cap}.)",
-        "pol_dev": "Validation rows (dev, out-of-fold)", "pol_test": "Test block", "pol_test_rule": "Test block: rule", "pol_test_none": "Test block: call nobody",
-        "value_h": "Net value by share called", "value_note": "Highest risk called first. Vertical lines = capacity and break-even; dot = current policy.",
-        "pr_h": "Precision-recall", "pr_note": "Out-of-fold predictions. Horizontal line = base lapse rate; dot = current threshold.",
-        "cal_h": "Calibration: are the probabilities honest?",
-        "cal_text": "The model under-predicts slightly: mean prediction {m} vs observed {o} (Brier {b}). The lapse rate rises over time and each fold trains on earlier, lower-rate periods. It does not change the decision here, because capacity sets the threshold, but it is one more reason to refresh the model regularly.",
-        "coverage": "Share called", "net_value": "Net value (SAR)", "precision": "Precision", "recall": "Recall",
-        "predicted": "Predicted probability", "observed": "Observed rate", "capacity_l": "capacity", "breakeven_l": "break-even", "current": "current",
-        "sl_h": "Recall per slice under two policies", "sl_family": "Slice by",
-        "fam": {"plan": "Plan", "tenure_bucket": "Tenure", "club": "Club"},
-        "sl_note": "Global = one threshold for everyone. Per-plan (the change tested) = top share within each plan separately. Same total coverage.",
-        "pol_global": "Global threshold", "pol_perplan": "Per-plan capacity",
-        "c_slice": "Slice", "c_n": "n", "c_rate": "Lapse rate", "c_rg": "Recall (global)", "c_rp": "Recall (per-plan)", "c_vg": "Value (global)", "c_vp": "Value (per-plan)",
-        "weak": "<b>Weakest slice: monthly plans.</b> The model catches only {r1} of them against {ro} overall. Adding visits_trend first changed nothing (AP {a1} → {a2}), since it is a linear combination of two existing columns. Visits relate to lapsing the same way in every plan; monthly just has a lower base rate. A per-plan threshold lifts monthly recall to {r2}, but total value falls from {v1} to {v2}, so the global threshold stays.",
-        "ci_note": "Gradient boosting (challenger) minus logistic regression in AP, on the same test-block rows. 95% interval from 10,000 paired bootstrap resamples; the minimum worthwhile effect was fixed beforehand.",
-        "ci_lbl": "95% interval", "mwe": "Minimum worthwhile effect", "zero": "No difference", "diff": "Difference in AP",
-        "ci_bad": "✕ Difference {d}, 95% interval [{lo}, {hi}]. The whole interval is below zero, so the challenger is confidently worse and far from the +{m} required. <b>Decision: do not adopt it; keep logistic regression.</b>",
-        "ci_mid": "Difference {d}, 95% interval [{lo}, {hi}]. The interval does not clear +{m}, so the evidence is not enough. <b>Decision: keep logistic regression.</b>",
-        "ci_good": "✓ Difference {d}, 95% interval [{lo}, {hi}], entirely above +{m}. <b>Decision: adopt the challenger.</b>",
-        "fn_h": "A missed member (false negative)", "fn": "The member leaves with no offer. Wadi loses SAR 600 and the member loses an offer they may have wanted.",
-        "fp_h": "An unneeded call (false positive)", "fp": "SAR 25 of agent time, and a loyal member gets an \"are you leaving?\" call that may feel unwelcome.",
-        "min_h": "Only the data needed", "min": "Identifiers and leaks are excluded. Ablation: without age AP is {a}, without joined_channel {j}, without payment_method {p} (vs {f}). Each earns its place. Age is personal, so recall by age group should be checked before deployment.",
-        "lim_h": "What this validation does not show",
-        "lims": [
-            "The causal effect of a call: the 1-in-4 success rate and the costs are given, not measured.",
-            "Drift: the lapse rate rose from {a} to {b}, so the fixed threshold overshot capacity on the test block ({c}).",
-            "Unseen clubs, plans or channels were not tested.",
-            "75 rows share a member and date with another row but differ elsewhere, most likely ID collisions. They were kept; date-based splits keep each pair on one side.",
-            "A single test period (about 3 months), which is why the comparison reports an interval.",
-        ],
-        "repro_h": "Rerun", "repro": "Fixed seed (201), lock file (uv.lock) and pinned Python. The same commands reproduce the exact numbers from a clean clone.",
-        "overall": "Overall", "table": "Show table",
-    },
-}
-REQ_NAMES = ["Frame the task", "Establish baselines", "Prepare and validate", "Audit leakage",
-             "Train and compare models", "Evaluate and set a threshold", "Analyse errors",
-             "Compare with uncertainty", "Responsible use and reproducibility"]
-MODEL_NAMES = {"logistic_regression": "Logistic regression", "gradient_boosted_trees": "Gradient-boosted trees",
-               "card_rule_low_visits": "Card rule", "majority_no_action": "Majority / no action"}
-MODEL_COLORS = {"logistic_regression": S1, "gradient_boosted_trees": S2, "card_rule_low_visits": S3, "majority_no_action": S4}
+LANG = "ar"
 
 
-LANG = "ar"   # set once per script run, right after the language radio
-
-
-def tr(key: str, **kw):
-    s = TXT[LANG].get(key, TXT["en"].get(key, key))
-    if isinstance(s, str) and kw:
-        s = s.format(**{k: f"⁨{v}⁩" for k, v in kw.items()})
-    return s
-
-
-def is_ar() -> bool:
-    return LANG == "ar"
+def L(ar: str, en: str) -> str:
+    return ar if LANG == "ar" else en
 
 
 def _half_up(v: float, d: int) -> str:
-    """Round half away from zero (49.25 -> 49.3), the convention used in the README; Python's
-    own formatting rounds halves to even (49.25 -> 49.2)."""
-    q = Decimal(1).scaleb(-d)
-    return str(Decimal(repr(round(float(v), 10))).quantize(q, rounding=ROUND_HALF_UP))
+    """Round half away from zero (49.25 -> 49.3), as in the README."""
+    return str(Decimal(repr(round(float(v), 10))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
 
 
-pct = lambda v, d=1: _half_up(v * 100, d) + "%"
-num = lambda v, d=3: _half_up(v, d)
-integer = lambda v: f"{v:,.0f}"
-signed = lambda v, d=4: ("+" if v > 0 else "−" if v < 0 else "") + _half_up(abs(v), d)
+def pct(v: float, d: int = 1) -> str:
+    return _half_up(v * 100, d) + "%"
+
+
+def num(v: float, d: int = 3) -> str:
+    return _half_up(v, d)
+
+
+def integer(v: float) -> str:
+    return f"{v:,.0f}"
+
+
+def signed(v: float, d: int = 4) -> str:
+    return ("+" if v > 0 else "−" if v < 0 else "") + _half_up(abs(v), d)
+
+
+def iso(s) -> str:
+    """Keep numbers, dates and code intact inside Arabic text."""
+    return f'<span style="white-space:nowrap">\u2068{s}\u2069</span>'
 
 
 def sar(v: float) -> str:
-    return f"{v:,.0f} ريال" if is_ar() else f"SAR {v:,.0f}"
+    return iso(f"{v:,.0f}") + " ريال" if LANG == "ar" else f"SAR {v:,.0f}"
 
 
-def md(html_text: str) -> None:
-    st.markdown(html_text, unsafe_allow_html=True)
+def md(text: str) -> None:
+    st.markdown(text, unsafe_allow_html=True)
 
 
-def callout(kind: str, html_text: str) -> None:
-    md(f'<div class="callout {kind}">{html_text}</div>')
+def callout(kind: str, text: str) -> None:
+    md(f'<div class="callout {kind}">{text}</div>')
+
+
+def kpis(items: list[tuple[str, str, str]], main_first: bool = False) -> None:
+    md('<div class="kpis">' + "".join(
+        f'<div class="kpi{" main" if main_first and i == 0 else ""}"><div class="lbl">{a}</div>'
+        f'<div class="val">{b}</div><div class="sub">{c}</div></div>' for i, (a, b, c) in enumerate(items)) + "</div>")
+
+
+def checklist(rows: list[tuple[str, str]]) -> None:
+    head = f'<tr><th>{L("البند المطلوب في الملف", "Item asked for in the guideline")}</th><th>{L("وش سوينا", "What this project did")}</th><th></th></tr>'
+    body = "".join(f'<tr><td class="item">{a}</td><td>{b}</td><td class="ok">✅</td></tr>' for a, b in rows)
+    md(f'<table class="chk">{head}{body}</table>')
 
 
 def html_table(df: pd.DataFrame, numeric: set[str], highlight: int | None = None) -> None:
@@ -322,20 +193,25 @@ def html_table(df: pd.DataFrame, numeric: set[str], highlight: int | None = None
     md(f'<table class="t"><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>')
 
 
-def chart(c: alt.Chart, height: int = 300) -> None:
+def chart_title(title: str, note: str = "") -> None:
+    md(f'<div class="chart-title">{title}</div>' + (f'<div class="chart-note">{note}</div>' if note else ""))
+
+
+def chart(c, height: int = 360) -> None:
     c = (
         c.properties(height=height)
         .configure_view(strokeWidth=0)
         .configure_axis(gridColor=GRID, domainColor=AXIS, tickColor=AXIS, labelColor=TEXT2, titleColor=TEXT2,
-                        labelFontSize=12, titleFontSize=12, titleFontWeight="normal", labelFont=FONT, titleFont=FONT,
-                        labelLimit=260)
-        .configure_legend(orient="top", labelColor=TEXT2, labelFont=FONT, labelFontSize=12, title=None, symbolStrokeWidth=2)
-        .configure_text(font=FONT)
+                        labelFontSize=14, titleFontSize=14, titleFontWeight=600, labelFont=FONT, titleFont=FONT,
+                        labelLimit=320, titlePadding=12, labelPadding=6)
+        .configure_legend(orient="top", labelColor=TEXT, labelFont=FONT, labelFontSize=14, title=None,
+                          symbolSize=160, symbolStrokeWidth=3, columnPadding=18)
+        .configure_text(font=FONT, fontSize=14)
     )
     st.altair_chart(c, use_container_width=True, theme=None)
 
 
-# ----------------------------------------------------------------------------- data
+# ============================================================================ data
 def run_dirs() -> list[Path]:
     dirs = [ROOT / "reports"]
     runs = ROOT / "runs"
@@ -359,7 +235,12 @@ def cli_run() -> Path | None:
     return args.run
 
 
-# ----------------------------------------------------------------------------- page
+def ev(y: np.ndarray, called: np.ndarray) -> dict:
+    """capstone.threshold.evaluate_calls plus the row count."""
+    return {**evaluate_calls(y, called), "n": len(y)}
+
+
+# ============================================================================ setup
 st.set_page_config(page_title="Wadi capstone", page_icon="📊", layout="wide", initial_sidebar_state="expanded")
 st.session_state.setdefault("lang", "ar")
 LANG = st.session_state["lang"]
@@ -369,35 +250,80 @@ dirs = run_dirs()
 if not dirs:
     st.error("No results yet. Run `uv run python -m capstone.run_all` first.")
     st.stop()
-start = cli_run()
 if "_pending_run" in st.session_state:          # set by the retrain button on the previous run
     st.session_state.run_dir = st.session_state.pop("_pending_run")
     st.session_state._defaults_for = None
 if "run_dir" not in st.session_state:
+    start = cli_run()
     st.session_state.run_dir = str((ROOT / start).resolve() if start and not start.is_absolute() else (start or dirs[0]))
-label_of = lambda d: tr("run_main") if Path(d).resolve() == (ROOT / "reports").resolve() else Path(d).name
+
+PAGES = ["home"] + [f"r{i}" for i in range(1, 10)] + ["submit"]
+REQ = {  # number: (Arabic title, official English title, rubric criterion, guideline text, verbatim)
+    1: ("تأطير المهمة", "Frame the task", "Framing and baseline · 15%",
+        "Define the decision, target, prediction unit, prediction moment, eligible population, costs and excluded columns."),
+    2: ("خطوط الأساس", "Establish baselines", "Framing and baseline · 15%",
+        "Evaluate a majority-class or no-action baseline and a simple rule using the validation rows."),
+    3: ("التجهيز والتحقق", "Prepare and validate", "Pipeline and validation · 25%",
+        "Build a pipeline with imputation, encoding and scaling where appropriate. Fit only on training data. Justify random, grouped or chronological validation. Reserve a test block for one final evaluation."),
+    4: ("فحص التسريب", "Audit leakage", "Leakage audit · 20%",
+        "Identify each leakage issue, explain how it was detected, and measure the score before and after removal."),
+    5: ("تدريب ومقارنة الموديلات", "Train and compare models", "Pipeline and validation · 25%",
+        "Compare the baseline, a regularised linear model and gradient-boosted trees using consistent validation splits. Report the mean and spread across folds."),
+    6: ("التقييم واختيار الـ threshold", "Evaluate and set a threshold", "Metrics, threshold and error analysis · 25%",
+        "Include precision-recall and calibration plots. Use decision costs to select an operating threshold; report coverage and expected cost or saving."),
+    7: ("تحليل الأخطاء", "Analyse errors", "Metrics, threshold and error analysis · 25%",
+        "Report results for at least three slices, with counts and relevant error measures. Investigate the weakest slice, test one change, and report its effect on every slice."),
+    8: ("المقارنة مع عدم اليقين", "Compare with uncertainty", "Comparison and reproducibility · 15%",
+        "Compare models on matched rows, using a 95% confidence interval and a predefined minimum worthwhile effect. State whether the challenger should be adopted."),
+    9: ("الاستخدام المسؤول وإعادة الإنتاج", "Responsible use and reproducibility", "Comparison and reproducibility · 15%",
+        "Explain harms from missed cases and false alarms, omit unnecessary data, state validation limitations, and provide a fixed seed, environment lock file and rerun commands."),
+}
+REQ_AR = {
+    1: "حدد القرار، والهدف، ووحدة التنبؤ، ولحظة التنبؤ، والمجتمع المؤهل، والتكاليف، والأعمدة المستبعدة.",
+    2: "قيّم baseline للفئة الأكثر أو «بدون أي إجراء»، وقاعدة بسيطة، على صفوف التحقق.",
+    3: "ابنِ pipeline فيه تعبئة القيم الناقصة والترميز وتوحيد المقياس حسب الحاجة. درّبه على بيانات التدريب بس. برّر نوع التحقق (عشوائي أو مجموعات أو زمني). واحجز فترة اختبار لتقييم نهائي واحد.",
+    4: "حدد كل مشكلة تسريب، واشرح كيف اكتشفتها، وقِس الدرجة قبل الحذف وبعده.",
+    5: "قارن الـ baseline وموديل خطي منتظم (regularised) و gradient-boosted trees على نفس تقسيمات التحقق. واذكر المتوسط والانتشار عبر الـ folds.",
+    6: "ارسم precision-recall و calibration. استخدم تكاليف القرار لاختيار threshold التشغيل، واذكر التغطية والتكلفة أو التوفير المتوقع.",
+    7: "اعرض النتائج لثلاث شرائح على الأقل مع الأعداد ومقاييس الخطأ. ادرس أضعف شريحة، وجرّب تغيير واحد، واعرض أثره على كل الشرائح.",
+    8: "قارن الموديلات على نفس الصفوف بفترة ثقة 95% وحد أدنى للتحسن محدد مسبقاً، وقل هل نعتمد المنافس أو لا.",
+    9: "اشرح ضرر الحالات اللي تفوتنا والإنذارات الكاذبة، واستبعد البيانات غير الضرورية، واذكر حدود التحقق، ووفّر seed ثابت وملف قفل للبيئة وأوامر إعادة التشغيل.",
+}
+
+
+def page_label(p: str) -> str:
+    if p == "home":
+        return L("🏠  الصفحة الرئيسية", "🏠  Home")
+    if p == "submit":
+        return L("📦  التسليم والتقييم", "📦  Submission and grading")
+    n = int(p[1:])
+    return f"{n} · " + (REQ[n][0] if LANG == "ar" else REQ[n][1])
+
+
+def go(p: str) -> None:
+    st.session_state.page = p
+
 
 with st.sidebar:
     LANG = st.radio("اللغة · Language", ["ar", "en"], key="lang", horizontal=True,
                     format_func=lambda v: "العربية" if v == "ar" else "English")
-    if is_ar():
+    if LANG == "ar":
         md(RTL_CSS)
-    options = [str(d) for d in dirs]
-    if st.session_state.run_dir not in options:
-        options.insert(0, st.session_state.run_dir)
-    st.selectbox(tr("run"), options, key="run_dir", format_func=label_of)
+    st.session_state.setdefault("page", "home")
+    st.radio(L("الصفحات", "Pages"), PAGES, key="page", format_func=page_label)
 
 _data_file = Path(st.session_state.run_dir) / DATA_NAME
 P = load(str(_data_file), _data_file.stat().st_mtime)
 C, D, SET = P["costs"], P["data"], P["settings"]
 O, TB = P["oof_df"], P["test_df"]
 SAVE = C["save_rate"] * C["lapse"]
+is_official_run = Path(st.session_state.run_dir).resolve() == (ROOT / "reports").resolve()
 
-# per-run defaults for the sliders
+# decision settings live outside widget keys so they survive page changes
 if st.session_state.get("_defaults_for") != st.session_state.run_dir:
-    st.session_state.cap_pct = int(round(SET["capacity"] * 100))
+    st.session_state.cap = int(round(SET["capacity"] * 100))
     st.session_state.mode = "manual" if SET.get("fixed_threshold") is not None else "auto"
-    st.session_state.thr_manual = float(SET["fixed_threshold"] or P["threshold"]["chosen_threshold"])
+    st.session_state.thr = float(SET["fixed_threshold"] or P["threshold"]["chosen_threshold"])
     st.session_state._defaults_for = st.session_state.run_dir
 
 
@@ -406,41 +332,21 @@ def reset() -> None:
 
 
 with st.sidebar:
-    st.subheader(tr("side_decision"))
-    st.slider(tr("capacity"), 5, 60, key="cap_pct", step=1, format="%d%%")
-    st.radio(tr("mode"), ["auto", "manual"], key="mode", horizontal=True,
-             format_func=lambda v: tr("mode_auto") if v == "auto" else tr("mode_manual"))
-    st.slider(tr("thr"), 0.05, 0.90, key="thr_manual", step=0.005, format="%.3f", disabled=st.session_state.mode == "auto")
-    st.button(tr("reset"), on_click=reset, use_container_width=True)
+    st.divider()
+    # labels must not depend on the language: Streamlit matches a selectbox value by its label
+    label_of = lambda d: "reports/  ✓ official" if Path(d).resolve() == (ROOT / "reports").resolve() else f"runs/{Path(d).name}"
+    options = [str(d) for d in dirs]
+    if st.session_state.run_dir not in options:
+        options.insert(0, st.session_state.run_dir)
+    st.selectbox(L("النتائج المعروضة", "Results shown"), options, key="run_dir", format_func=label_of)
 
-    with st.expander(tr("side_rerun")):
-        st.caption(tr("rerun_note"))
-        lo, hi = dt.date(2025, 6, 1), dt.date(2026, 6, 1)
-        ts = st.date_input(tr("test_start"), value=dt.date.fromisoformat(SET["test_start"]), min_value=lo, max_value=hi)
-        nf = st.number_input(tr("folds"), min_value=2, max_value=10, value=int(SET["folds"]), step=1)
-        if st.button(tr("rerun_btn"), type="primary", use_container_width=True):
-            name = f"test{ts.isoformat()}_folds{nf}_cap{st.session_state.cap_pct}"
-            out = ROOT / "runs" / name
-            with st.spinner(tr("running")):
-                res = subprocess.run(
-                    [sys.executable, "-m", "capstone.run_all", "--test-start", ts.isoformat(), "--folds", str(nf),
-                     "--capacity", str(st.session_state.cap_pct / 100), "--out-dir", str(out)],
-                    cwd=ROOT, capture_output=True, text=True,
-                )
-            if res.returncode == 0:
-                st.session_state._pending_run = str(out)
-                st.rerun()
-            else:
-                st.error(tr("rerun_fail"))
-                st.code(res.stderr[-2000:])
-
-# ----------------------------------------------------------------------------- live policy
-capacity = st.session_state.cap_pct / 100
+# ============================================================================ live policy
+capacity = st.session_state.cap / 100
 cap_thr = float(np.quantile(O["proba"], 1 - capacity))
-p_star = max(C["breakeven"], cap_thr) if st.session_state.mode == "auto" else float(st.session_state.thr_manual)
-is_default = (st.session_state.mode == ("manual" if SET.get("fixed_threshold") is not None else "auto")
-              and abs(capacity - SET["capacity"]) < 1e-9
-              and (st.session_state.mode == "auto" or abs(p_star - SET["fixed_threshold"]) < 1e-9))
+p_star = max(C["breakeven"], cap_thr) if st.session_state.mode == "auto" else float(st.session_state.thr)
+default_mode = "manual" if SET.get("fixed_threshold") is not None else "auto"
+is_default = (st.session_state.mode == default_mode and abs(capacity - SET["capacity"]) < 1e-9
+              and (default_mode == "auto" or abs(p_star - SET["fixed_threshold"]) < 1e-9))
 
 y_dev, y_test = O["y_true"].to_numpy(), TB["y_true"].to_numpy()
 dev_called, test_called = O["proba"].to_numpy() >= p_star, TB["proba"].to_numpy() >= p_star
@@ -449,328 +355,552 @@ rule_test = TB["visits_last_30d"].to_numpy() <= C["rule_visits"]
 dev_pol, test_pol = ev(y_dev, dev_called), ev(y_test, test_called)
 rule_dev_pol, rule_test_pol = ev(y_dev, rule_dev), ev(y_test, rule_test)
 none_dev, none_test = ev(y_dev, np.zeros_like(dev_called)), ev(y_test, np.zeros_like(test_called))
-
-# ----------------------------------------------------------------------------- header + KPIs
-md(f'<div class="hero-title">{tr("title")}</div><p class="hero-sub">{tr("sub")}</p>')
-badges = [f'<span class="badge">{tr("b_run", r=html.escape(label_of(st.session_state.run_dir)))}</span>',
-          f'<span class="badge">{tr("b_settings", t=SET["test_start"], f=SET["folds"])}</span>']
-if not is_default:
-    badges.append(f'<span class="badge warn">{tr("b_whatif")}</span>')
-md(f'<div class="badges">{"".join(badges)}</div>')
-
-tp_test = int(y_test[test_called].sum())
-kpis = [
-    ("kpi hero", tr("k_hero"), sar(test_pol["net_value_sar"]),
-     tr("k_hero_sub", c="good" if test_pol["net_value_sar"] >= rule_test_pol["net_value_sar"] else "bad", v=sar(rule_test_pol["net_value_sar"]))),
-    ("kpi", tr("k_calls"), integer(test_pol["n_called"]), tr("k_calls_sub", p=pct(test_pol["coverage"]))),
-    ("kpi", tr("k_recall"), pct(test_pol["recall_of_lapsers"]), tr("k_recall_sub", n=integer(tp_test), m=integer(y_test.sum()))),
-    ("kpi", tr("k_fa"), integer(test_pol["false_alarms"]), tr("k_fa_sub")),
-    ("kpi", tr("k_ap"), num(P["comparison"]["test_ap_logistic_regression"]), tr("k_ap_sub", v=num(D["test_rate"]))),
-]
-md('<div class="kpis">' + "".join(
-    f'<div class="{cls}"><div class="lbl">{lbl}</div><div class="val">{val}</div><div class="sub">{sub}</div></div>'
-    for cls, lbl, val, sub in kpis) + "</div>")
-
-tabs = st.tabs(tr("tabs"))
+cv = pd.DataFrame(P["cv"])
+cmp = P["comparison"]
+MODEL_NAMES = {"logistic_regression": "Logistic regression", "gradient_boosted_trees": "Gradient-boosted trees",
+               "card_rule_low_visits": "Card rule (visits ≤ 3)", "majority_no_action": "Majority / no action"}
+MODEL_COLORS = {"logistic_regression": S1, "gradient_boosted_trees": S2, "card_rule_low_visits": S3, "majority_no_action": S4}
+stats = (cv.groupby("candidate").agg(ap=("average_precision", "mean"), sd=("average_precision", "std"),
+                                     auc=("roc_auc", "mean"), aucsd=("roc_auc", "std")).loc[list(MODEL_NAMES)].reset_index())
+N_SLICES = len(full_slice_report(O, dev_called)) - 1
 
 
-def req(n: int) -> None:
-    md(f'<div class="req">{tr("req", n=n, name=REQ_NAMES[n - 1])}</div>')
+def whatif_banner() -> None:
+    if is_default and is_official_run:
+        return
+    msg = []
+    if not is_official_run:
+        msg.append(L(f"تشوف نتائج تشغيل تجريبي: <b>{iso(Path(st.session_state.run_dir).name)}</b>.",
+                     f"You are viewing a what-if run: <b>{Path(st.session_state.run_dir).name}</b>."))
+    if not is_default:
+        msg.append(L(f"الإعدادات متغيرة (capacity {iso(pct(capacity, 0))}، threshold {iso(num(p_star))}). الأرقام الرسمية بالإعدادات الأصلية.",
+                     f"What-if: settings changed (capacity {pct(capacity, 0)}, threshold {num(p_star)}). Official numbers use the original settings."))
+    c1, c2 = st.columns([5, 1.3], vertical_alignment="center")
+    with c1:
+        callout("warn", "⚠️ " + " ".join(msg))
+    with c2:
+        if not is_default:
+            st.button(L("رجوع للأصل", "Reset"), on_click=reset, use_container_width=True, key=f"reset_{st.session_state.page}")
 
 
-def policy_rows(items: list[tuple[str, dict]], with_rows: bool = False, ap: list[float] | None = None) -> pd.DataFrame:
+def head(n: int) -> None:
+    ar, en, crit, text = REQ[n]
+    md(f'<div class="page-head"><div class="num">{n}</div><div><h1>{ar if LANG == "ar" else en}</h1>'
+       f'<div class="en">{L(f"Requirement {n} · {en} · {crit}", f"Requirement {n} · {crit}")}</div></div></div>')
+    md(f'<div class="pdf"><div class="lbl">📄 {L("المطلوب في ملف الإرشادات (نص حرفي)", "What the guideline asks (verbatim)")}</div>'
+       f'<div class="quote">“{text}”</div>' + (f'<div class="tr">{REQ_AR[n]}</div>' if LANG == "ar" else "") + "</div>")
+
+
+def sec(title: str, small: str = "") -> None:
+    md(f'<div class="sec">{title}' + (f"<small>{small}</small>" if small else "") + "</div>")
+
+
+# ============================================================================ pages
+def page_home() -> None:
+    gain = test_pol["net_value_sar"] / rule_test_pol["net_value_sar"] if rule_test_pol["net_value_sar"] else 0
+    md('<div class="banner">'
+       f'<div class="kicker">{L("مشروع التخرج AE-201 · الخيار A: أندية وادي للياقة", "AE-201 capstone · Option A: Wadi Fitness Clubs")}</div>'
+       f'<h1>{L("مين من الأعضاء ما راح يجدد اشتراكه؟ ومين نتصل فيه؟", "Which members will not renew, and who should we call?")}</h1>'
+       + L(f"<p>الموديل يرتب الأعضاء حسب خطر عدم التجديد، ونتصل بالأعلى خطراً. على فترة الاختبار اللي ما شافها أبداً وفّر "
+           f"<b>{sar(test_pol['net_value_sar'])}</b>، يعني <b>{iso(_half_up(gain, 1))}×</b> القاعدة البسيطة.</p>",
+           f"<p>The model ranks members by risk of not renewing and the team calls the riskiest. "
+           f"On the test block it never saw, that saves <b>{sar(test_pol['net_value_sar'])}</b>, <b>{_half_up(gain, 1)}×</b> the simple rule.</p>")
+       + "</div>")
+    whatif_banner()
+    kpis([
+        (L("صافي التوفير المتوقع (اختبار)", "Expected net saving (test)"), sar(test_pol["net_value_sar"]),
+         L(f"القاعدة البسيطة: {sar(rule_test_pol['net_value_sar'])}", f"simple rule: {sar(rule_test_pol['net_value_sar'])}")),
+        (L("عدد الاتصالات", "Calls made"), integer(test_pol["n_called"]),
+         L(f"{iso(pct(test_pol['coverage']))} من {iso(integer(test_pol['n']))} عضوية", f"{pct(test_pol['coverage'])} of {integer(test_pol['n'])} memberships")),
+        (L("التقطنا من اللي ما جددوا", "Lapsers caught"), pct(test_pol["recall_of_lapsers"]),
+         L(f"{iso(integer(y_test[test_called].sum()))} من {iso(integer(y_test.sum()))} عضو", f"{integer(y_test[test_called].sum())} of {integer(y_test.sum())} members")),
+        (L("الموديل المعتمد", "Model used"), "LogReg",
+         L(f"AP {iso(num(cmp['test_ap_logistic_regression']))} مقابل {iso(num(D['test_rate']))} عشوائي", f"AP {num(cmp['test_ap_logistic_regression'])} vs {num(D['test_rate'])} at random")),
+    ], main_first=True)
+
+    sec(L("المتطلبات التسعة من الملف", "The nine requirements from the guideline"),
+        L("كلها منفذة. اضغط على أي متطلب تشوف التفاصيل.", "All done. Open any requirement for the evidence."))
+    best = stats.set_index("candidate")
+    results = {
+        1: L(f"القرار: نتصل أو لا · الهدف lapsed · {iso(integer(D['rows']))} عضوية · الاتصال {iso(int(C['call']))} ريال مقابل خسارة {iso(int(C['lapse']))}",
+             f"Call or not · target lapsed · {integer(D['rows'])} memberships · SAR {int(C['call'])} call vs SAR {int(C['lapse'])} lapse"),
+        2: L(f"بدون اتصال: 0 ريال · القاعدة: {sar(rule_dev_pol['net_value_sar'])} · الموديل: {sar(dev_pol['net_value_sar'])}",
+             f"No action SAR 0 · rule {sar(rule_dev_pol['net_value_sar'])} · model {sar(dev_pol['net_value_sar'])}"),
+        3: L(f"تحقق زمني بـ {iso(SET['folds'])} folds · فترة اختبار من {iso(D['test_start'])} تنفتح مرة وحدة",
+             f"Chronological, {SET['folds']} folds · test block from {D['test_start']}, opened once"),
+        4: L(f"عمودين مسربين انحذفوا · AP نزل من 1.000 (غش) إلى {iso(num(P['leakage']['scores'][-1]['mean_ap']))}",
+             f"Two leaks removed · AP from 1.000 (cheating) to {num(P['leakage']['scores'][-1]['mean_ap'])}"),
+        5: L(f"Logistic {iso(num(best.loc['logistic_regression', 'ap']))} ± {iso(num(best.loc['logistic_regression', 'sd']))} يتفوق على boosting {iso(num(best.loc['gradient_boosted_trees', 'ap']))}",
+             f"Logistic {num(best.loc['logistic_regression', 'ap'])} ± {num(best.loc['logistic_regression', 'sd'])} beats boosting {num(best.loc['gradient_boosted_trees', 'ap'])}"),
+        6: L(f"threshold = {iso(num(p_star))} · تغطية {iso(pct(dev_pol['coverage'], 0))} · توفير {sar(test_pol['net_value_sar'])} على الاختبار",
+             f"threshold = {num(p_star)} · coverage {pct(dev_pol['coverage'], 0)} · saves {sar(test_pol['net_value_sar'])} on test"),
+        7: L(f"{iso(N_SLICES)} شريحة (خطة، مدة، نادي) · الأضعف: الشهري · جربنا threshold لكل خطة",
+             f"{N_SLICES} slices (plan, tenure, club) · weakest: monthly · per-plan threshold tested"),
+        8: L(f"فترة الثقة [{iso(signed(cmp['ci_low'], 3))}, {iso(signed(cmp['ci_high'], 3))}] تحت الصفر · ما نعتمد المنافس",
+             f"95% CI [{signed(cmp['ci_low'], 3)}, {signed(cmp['ci_high'], 3)}] below zero · challenger not adopted"),
+        9: L("الضرر من الجهتين · حذف غير الضروري · 5 حدود · seed 201 + uv.lock + أوامر",
+             "Harms both ways · data minimised · 5 limits · seed 201 + uv.lock + commands"),
+    }
+    for row in range(3):
+        cols = st.columns(3, gap="medium")
+        for j, col in enumerate(cols):
+            n = row * 3 + j + 1
+            ar, en, crit, _ = REQ[n]
+            with col:
+                md(f'<div class="req-card"><div class="top"><div class="num">{n}</div><div><div class="t">{ar if LANG == "ar" else en}</div>'
+                   f'<div class="en">{en if LANG == "ar" else ""}</div></div></div>'
+                   f'<div style="margin-top:8px"><span class="done">✓ {L("منفذ", "Done")}</span> <span class="w">{crit}</span></div>'
+                   f'<div class="res">{results[n]}</div></div>')
+                st.button(L("افتح التفاصيل ←", "Open →"), key=f"open{n}", on_click=go, args=(f"r{n}",), use_container_width=True)
+
+    sec(L("متطلبات التسليم من الملف", "Submission checklist from the guideline"))
+    submission_table()
+    st.button(L("التسليم وتوزيع الدرجات والدفاع ←", "Submission, grading and defence →"), on_click=go, args=("submit",))
+
+
+def submission_table() -> None:
+    rows = [
+        (L("مستودع GitHub عام (public)", "Public GitHub repository"), L("جاهز محلياً. باقي ترفعه وتخليه public.", "Ready locally; still to be pushed and made public."), False),
+        (L("سكربتات تشتغل", "Runnable scripts"), L("<code>uv run python -m capstone.run_all</code> يطلع كل النتائج", "<code>uv run python -m capstone.run_all</code> produces every result"), True),
+        (L("ملف قفل للمكتبات", "Dependency lock file"), "<code>uv.lock</code> + <code>.python-version</code> (3.11)", True),
+        (L("seed ثابت", "Fixed seed"), L("<code>SEED = 201</code> في كل مكان فيه عشوائية", "<code>SEED = 201</code> wherever randomness appears"), True),
+        (L("README حسب القالب الرسمي", "README from the official template"), L("README كامل بـ 10 أقسام. باقي نطابقه مع القالب الرسمي لما يوصل.", "Complete 10-section README; to be matched to the official template once received."), False),
+        (L("إعادة الإنتاج من نسخة نظيفة", "Reproducible from a clean clone"), L("تم التحقق: نسخة نظيفة تطلع نفس الجداول حرفياً", "Verified: a clean clone reproduces the tables byte for byte"), True),
+        (L("سجل التشغيل وتاريخ الـ commits", "Run logs and commit history"), L("<code>reports/run_log.txt</code> + commit منفصل لكل خطوة", "<code>reports/run_log.txt</code> + one commit per step"), True),
+    ]
+    head = f'<tr><th>{L("البند", "Item")}</th><th>{L("الحالة", "Status")}</th><th></th></tr>'
+    body = "".join(f'<tr><td class="item">{a}</td><td>{b}</td><td class="ok">{"✅" if ok else "⏳"}</td></tr>' for a, b, ok in rows)
+    md(f'<table class="chk">{head}{body}</table>')
+
+
+def policy_df(items, with_rows=False, ap=None) -> pd.DataFrame:
     out = []
     for i, (name, pol) in enumerate(items):
-        row = {tr("c_policy"): name}
+        row = {L("السياسة", "Policy"): name}
         if with_rows:
-            row[tr("c_rows")] = integer(pol["n"])
+            row[L("الصفوف", "Rows")] = integer(pol["n"])
         if ap is not None:
-            row[tr("c_ap")] = num(ap[i])
-        row.update({tr("c_calls"): integer(pol["n_called"]), tr("c_cov"): pct(pol["coverage"]),
-                    tr("c_recall"): pct(pol["recall_of_lapsers"]), tr("c_fa"): integer(pol["false_alarms"]),
-                    tr("c_value"): integer(pol["net_value_sar"])})
+            row["AP"] = num(ap[i])
+        row.update({L("اتصالات", "Calls"): integer(pol["n_called"]), L("التغطية", "Coverage"): pct(pol["coverage"]),
+                    "Recall": pct(pol["recall_of_lapsers"]), L("إنذارات كاذبة", "False alarms"): integer(pol["false_alarms"]),
+                    L("صافي القيمة (ريال)", "Net value (SAR)"): integer(pol["net_value_sar"])})
         out.append(row)
     return pd.DataFrame(out)
 
 
-# 1 ----------------------------------------------------------------------------- framing
-with tabs[0]:
-    req(1)
-    cards = [("f_decision", tr("f_decision_v")), ("f_target", tr("f_target_v")), ("f_unit", tr("f_unit_v")),
-             ("f_pop", tr("f_pop_v", n=integer(D["rows"]), m=integer(D["members"]))),
-             ("f_costs", tr("f_costs_v", c=int(C["call"]), l=int(C["lapse"]), cap=pct(SET["capacity"], 0))),
-             ("f_excl", tr("f_excl_v"))]
-    md('<div class="grid3">' + "".join(f'<div class="card"><div class="k">{tr(k)}</div><div class="v">{v}</div></div>' for k, v in cards) + "</div>")
-    st.subheader(tr("split_h"))
-    st.caption(tr("split_note"))
+def page_r1() -> None:
+    head(1)
+    checklist([
+        (L("القرار", "Decision"), L("قبل نهاية الاشتراك: نتصل بالعضو بعرض استبقاء، أو لا نتصل.", "Before a membership ends: call the member with a retention offer, or not.")),
+        (L("الهدف (target)", "Target"), L("<code>lapsed</code> = 1 لو العضو ما جدد.", "<code>lapsed</code> = 1 if the member did not renew.")),
+        (L("وحدة التنبؤ", "Prediction unit"), L("عضوية وحدة قريبة من نهايتها (صف واحد).", "One membership approaching its end (one row).")),
+        (L("لحظة التنبؤ", "Prediction moment"), L("قبل <code>period_end</code> مباشرة، بالمعلومات المتوفرة وقتها بس.", "Just before <code>period_end</code>, using only what is known then.")),
+        (L("المجتمع المؤهل", "Eligible population"), L(f"كل العضويات اللي تنتهي: {iso(integer(D['rows']))} صف و {iso(integer(D['members']))} عضو، بدون استبعاد.", f"Every expiring membership: {integer(D['rows'])} rows, {integer(D['members'])} members, none excluded.")),
+        (L("التكاليف", "Costs"), L(f"الاتصال {iso(int(C['call']))} ريال وينجح مرة من 4، وعدم التجديد يخسرنا {iso(int(C['lapse']))} ريال. نقدر نتصل بـ {iso(pct(SET['capacity'], 0))} من العضويات.",
+                                   f"A call costs SAR {int(C['call'])} and works 1 time in 4; a lapse costs SAR {int(C['lapse'])}. The team can call {pct(SET['capacity'], 0)} of memberships.")),
+        (L("الأعمدة المستبعدة", "Excluded columns"), L("<code>row_id</code> و <code>member_id</code> (معرّفات) · <code>period_end</code> (للتقسيم بس) · <code>exit_survey_score</code> و <code>member_lapse_rate</code> (تسريب، المتطلب 4).",
+                                                    "<code>row_id</code>, <code>member_id</code> (identifiers) · <code>period_end</code> (split only) · <code>exit_survey_score</code>, <code>member_lapse_rate</code> (leakage, requirement 4).")),
+    ])
+    chart_title(L("كيف قسمنا البيانات حسب الزمن", "How the data is split in time"),
+                L("فترة التطوير لكل القرارات، وفترة الاختبار تنفتح مرة وحدة في النهاية.", "The dev period drives every decision; the test block is opened once at the end."))
     split = pd.DataFrame([
-        {"part": tr("dev"), "start": D["dev_start"], "end": D["dev_end"], "rows": D["dev_rows"], "rate": D["dev_rate"], "c": S1},
-        {"part": tr("test"), "start": D["test_start"], "end": D["test_end"], "rows": D["test_rows"], "rate": D["test_rate"], "c": S2},
+        {"part": L("فترة التطوير", "Dev period"), "start": D["dev_start"], "end": D["dev_end"], "rows": D["dev_rows"], "rate": D["dev_rate"], "c": S1},
+        {"part": L("فترة الاختبار", "Test block"), "start": D["test_start"], "end": D["test_end"], "rows": D["test_rows"], "rate": D["test_rate"], "c": S2},
     ])
-    split["label"] = split.apply(lambda r: f'{integer(r["rows"])} · {pct(r["rate"])}', axis=1)
+    split["label"] = split.apply(lambda r: f'{integer(r["rows"])} rows · lapse {pct(r["rate"])}', axis=1)
+    kpis([
+        (L("فترة التطوير", "Dev period"), integer(D["dev_rows"]), f'{iso(D["dev_start"])} → {iso(D["dev_end"])}'),
+        (L("عدم التجديد (تطوير)", "Lapse rate (dev)"), pct(D["dev_rate"]), ""),
+        (L("فترة الاختبار", "Test block"), integer(D["test_rows"]), f'{iso(D["test_start"])} → {iso(D["test_end"])}'),
+        (L("عدم التجديد (اختبار)", "Lapse rate (test)"), pct(D["test_rate"]), ""),
+    ])
     base = alt.Chart(split).encode(y=alt.Y("part:N", title=None, sort=None))
-    bars = base.mark_bar(height=26, cornerRadius=4).encode(
-        x=alt.X("start:T", title=None, axis=alt.Axis(format="%Y-%m", tickCount={"interval": "month", "step": 3})), x2="end:T",
-        color=alt.Color("c:N", scale=None, legend=None),
-        tooltip=[alt.Tooltip("part:N", title=""), alt.Tooltip("start:T", format="%Y-%m-%d"), alt.Tooltip("end:T", format="%Y-%m-%d"),
-                 alt.Tooltip("rows:Q", format=","), alt.Tooltip("rate:Q", format=".1%", title="lapse rate")])
-    text = base.mark_text(align="left", dx=8, color="white", fontWeight=600).encode(x="start:T", text="label:N")
-    chart(bars + text, 110)
+    chart(base.mark_bar(height=40, cornerRadius=6).encode(
+              x=alt.X("start:T", title=None, axis=alt.Axis(format="%Y-%m", tickCount={"interval": "month", "step": 3})), x2="end:T",
+              color=alt.Color("c:N", scale=None),
+              tooltip=[alt.Tooltip("part:N", title=""), alt.Tooltip("start:T", format="%Y-%m-%d"), alt.Tooltip("end:T", format="%Y-%m-%d"),
+                       alt.Tooltip("rows:Q", format=",")]), 150)
 
-# 2 ----------------------------------------------------------------------------- baselines
-with tabs[1]:
-    req(2)
-    st.caption(tr("base_note"))
+
+def page_r2() -> None:
+    head(2)
     ap_rule = average_precision_score(y_dev, rule_dev.astype(float))
-    df_base = policy_rows([(tr("p_nobody"), none_dev), (tr("p_rule", k=C["rule_visits"]), rule_dev_pol), (tr("p_model"), dev_pol)],
-                          ap=[float(y_dev.mean()), ap_rule, P["oof_ap"]])
-    html_table(df_base, set(df_base.columns[1:]), highlight=2)
     r = next(x for x in P["supporting"]["rule_exploration"] if x["rule"].endswith(f"<= {C['rule_visits']}"))
-    callout("info", tr("rule_why", k=C["rule_visits"], s=pct(r["share_flagged"]), r=pct(r["lapse_rate_flagged"]), b=pct(D["dev_rate"])))
-    cmp = pd.DataFrame([
-        {"policy": tr("p_nobody"), "value": none_dev["net_value_sar"], "c": S4},
-        {"policy": tr("p_rule", k=C["rule_visits"]), "value": rule_dev_pol["net_value_sar"], "c": S3},
-        {"policy": tr("p_model"), "value": dev_pol["net_value_sar"], "c": S1},
+    checklist([
+        (L("baseline بدون إجراء / الفئة الأكثر", "Majority-class / no-action baseline"),
+         L(f"«لا نتصل بأحد»: صافي القيمة 0 ريال (نقطة المرجع)، و AP = {iso(num(y_dev.mean()))}.", f"“Call nobody”: SAR 0 net value (the reference point), AP = {num(y_dev.mean())}.")),
+        (L("قاعدة بسيطة", "A simple rule"),
+         L(f"نتصل لو الزيارات في آخر 30 يوم ≤ {iso(C['rule_visits'])}. هالمجموعة {iso(pct(r['share_flagged']))} من الأعضاء، ونسبة عدم تجديدهم {iso(pct(r['lapse_rate_flagged']))} مقابل {iso(pct(D['dev_rate']))} للكل.",
+           f"Call if visits in the last 30 days ≤ {C['rule_visits']}. That group is {pct(r['share_flagged'])} of members and lapses at {pct(r['lapse_rate_flagged'])} vs {pct(D['dev_rate'])} overall.")),
+        (L("على صفوف التحقق", "Using the validation rows"),
+         L(f"الثلاث سياسات على نفس {iso(integer(dev_pol['n']))} صف تحقق (out-of-fold).", f"All three policies on the same {integer(dev_pol['n'])} out-of-fold validation rows.")),
     ])
-    b = alt.Chart(cmp).encode(y=alt.Y("policy:N", sort=None, title=None),
-                              x=alt.X("value:Q", title=tr("c_value"), axis=alt.Axis(format=",.0f")))
-    chart(b.mark_bar(height=22, cornerRadiusEnd=4).encode(color=alt.Color("c:N", scale=None), tooltip=[alt.Tooltip("policy:N", title=""), alt.Tooltip("value:Q", format=",.0f")])
-          + b.mark_text(align="left", dx=6, color=TEXT).encode(text=alt.Text("value:Q", format=",.0f")), 160)
+    whatif_banner()
+    kpis([
+        (L("لا نتصل بأحد", "Call nobody"), sar(none_dev["net_value_sar"]), L("نقطة المرجع", "reference point")),
+        (L("القاعدة البسيطة", "Simple rule"), sar(rule_dev_pol["net_value_sar"]), f"Recall {iso(pct(rule_dev_pol['recall_of_lapsers']))}"),
+        (L("الموديل", "Model"), sar(dev_pol["net_value_sar"]), f"Recall {iso(pct(dev_pol['recall_of_lapsers']))}"),
+        (L("الموديل مقابل القاعدة", "Model vs rule"), "×" + _half_up(dev_pol["net_value_sar"] / rule_dev_pol["net_value_sar"], 1), L("أضعاف القيمة", "times the value")),
+    ])
+    chart_title(L("صافي القيمة على صفوف التحقق", "Net value on the validation rows"))
+    df = pd.DataFrame([
+        {"policy": L("لا نتصل بأحد", "Call nobody"), "value": none_dev["net_value_sar"], "c": S4},
+        {"policy": L("القاعدة البسيطة", "Simple rule"), "value": rule_dev_pol["net_value_sar"], "c": S3},
+        {"policy": L("الموديل عند p*", "Model at p*"), "value": dev_pol["net_value_sar"], "c": S1},
+    ])
+    xmax = max(df["value"].max() * 1.18, 1)
+    b = alt.Chart(df).encode(y=alt.Y("policy:N", sort=None, title=None),
+                             x=alt.X("value:Q", title=L("ريال", "SAR"), axis=alt.Axis(format=",.0f"), scale=alt.Scale(domain=[0, xmax])))
+    chart(b.mark_bar(height=34, cornerRadiusEnd=6).encode(color=alt.Color("c:N", scale=None), tooltip=[alt.Tooltip("policy:N", title=""), alt.Tooltip("value:Q", format=",.0f")])
+          + b.mark_text(align="left", dx=8, color=TEXT, fontWeight=700, fontSize=15).encode(text=alt.Text("value:Q", format=",.0f")), 220)
+    chart_title(L("الجدول الكامل", "Full table"))
+    t = policy_df([(L("لا نتصل بأحد", "Call nobody"), none_dev), (L("القاعدة البسيطة", "Simple rule"), rule_dev_pol), (L("الموديل عند p*", "Model at p*"), dev_pol)],
+                  ap=[float(y_dev.mean()), ap_rule, P["oof_ap"]])
+    html_table(t, set(t.columns[1:]), highlight=2)
 
-# 3 ----------------------------------------------------------------------------- validation
-with tabs[2]:
-    req(3)
-    c1, c2 = st.columns([1, 1.25], gap="large")
+
+def page_r3() -> None:
+    head(3)
+    checklist([
+        (L("pipeline فيه تعبئة القيم الناقصة", "Pipeline with imputation"), L("الأرقام بالوسيط، والفئات بالقيمة الأكثر تكراراً.", "Numbers by median, categories by most frequent value.")),
+        (L("ترميز (encoding)", "Encoding"), L("one-hot للأعمدة الفئوية (النادي، الخطة، القناة، طريقة الدفع).", "One-hot for club, plan, channel and payment method.")),
+        (L("توحيد المقياس (scaling)", "Scaling"), L("StandardScaler للأعمدة الرقمية في الموديل الخطي. الـ boosting ما يحتاجه.", "StandardScaler on numeric columns for the linear model; boosting does not need it.")),
+        (L("التدريب على بيانات التدريب بس", "Fit only on training data"), L("كل التجهيز داخل Pipeline واحد يتدرب من جديد في كل fold على صفوف التدريب بس. وفيه اختبار يتأكد إن الأعمدة المسربة ما توصل للموديل.",
+                                                                       "All preparation sits in one Pipeline refit on the training rows of each fold; a test checks no leaky column reaches a model.")),
+        (L("تبرير نوع التحقق", "Justify the validation"), L(f"<b>زمني</b>: الاستخدام الحقيقي هو توقع الشهر الجاي من اللي قبله. وفيه {iso(integer(D['members']))} عضو يتكررون، فالتقسيم العشوائي يخلي الموديل يتعلم من المستقبل. والتقسيم على التواريخ مو على الصفوف، فما فيه يوم ينقسم بين التدريب والتحقق.",
+                                                       f"<b>Chronological</b>: real use predicts next month from the past; {integer(D['members'])} members repeat, so a random split would learn from the future. Folds are cut on dates, so no day straddles train and validation.")),
+        (L("فترة اختبار لتقييم نهائي واحد", "Test block for one final evaluation"), L(f"آخر {iso(integer(D['test_rows']))} صف ({iso(D['test_start'])} ← {iso(D['test_end'])}). انفتحت مرة وحدة بعد ما ثبتنا كل القرارات.",
+                                                                                     f"The last {integer(D['test_rows'])} rows ({D['test_start']} → {D['test_end']}), opened once after every choice was fixed.")),
+    ])
+    chart_title(L(f"الـ {iso(SET['folds'])} folds: التدريب يكبر، والتحقق دايماً بعده", f"The {SET['folds']} folds: training grows, validation always comes after"))
+    lr = cv[cv["candidate"] == "logistic_regression"]
+    rows = []
+    for _, f in lr.iterrows():
+        name = f"Fold {f['fold']}"
+        rows.append({"row": name, "part": L("تدريب", "Train"), "start": D["dev_start"], "end": f["train_end"], "n": f["n_train"]})
+        rows.append({"row": name, "part": L("تحقق", "Validation"), "start": f["val_start"], "end": f["val_end"], "n": f["n_val"]})
+    rows.append({"row": "Test", "part": L("اختبار نهائي", "Final test"), "start": D["test_start"], "end": D["test_end"], "n": D["test_rows"]})
+    dom = [L("تدريب", "Train"), L("تحقق", "Validation"), L("اختبار نهائي", "Final test")]
+    chart(alt.Chart(pd.DataFrame(rows)).mark_bar(height=22, cornerRadius=4).encode(
+        y=alt.Y("row:N", sort=None, title=None),
+        x=alt.X("start:T", title=None, axis=alt.Axis(format="%Y-%m", tickCount={"interval": "month", "step": 3})), x2="end:T",
+        color=alt.Color("part:N", scale=alt.Scale(domain=dom, range=[S1, S2, S3])),
+        tooltip=[alt.Tooltip("row:N", title=""), alt.Tooltip("part:N", title=""), alt.Tooltip("start:T", format="%Y-%m-%d"),
+                 alt.Tooltip("end:T", format="%Y-%m-%d"), alt.Tooltip("n:Q", format=",", title="rows")]), 330)
+
+    sec(L("🔁 جرّب تقسيم مختلف", "🔁 Try a different split"),
+        L("يعيد تدريب كل شي (حوالي 30 ثانية) ويحفظه في runs/ بدون ما يلمس النتائج الرسمية.", "Retrains everything (about 30 s) into runs/, leaving the official results untouched."))
+    whatif_banner()
+    c1, c2, c3 = st.columns([1.2, 1, 1.2], vertical_alignment="bottom")
     with c1:
-        st.subheader(tr("pipe_h"))
-        md("<ul>" + "".join(f"<li>{line}</li>" for line in tr("pipe")) + "</ul>")
+        ts = st.date_input(L("بداية فترة الاختبار", "Test block starts"), value=dt.date.fromisoformat(SET["test_start"]),
+                           min_value=dt.date(2025, 6, 1), max_value=dt.date(2026, 6, 1))
     with c2:
-        st.subheader(tr("folds_h"))
-        st.caption(tr("folds_note"))
-        cv = pd.DataFrame(P["cv"])
-        lr = cv[cv["candidate"] == "logistic_regression"]
-        rows = []
-        for _, f in lr.iterrows():
-            name = f"{tr('fold')} {f['fold']}"
-            rows.append({"row": name, "part": tr("train"), "start": D["dev_start"], "end": f["train_end"], "n": f["n_train"]})
-            rows.append({"row": name, "part": tr("validation"), "start": f["val_start"], "end": f["val_end"], "n": f["n_val"]})
-        rows.append({"row": "Test", "part": tr("test"), "start": D["test_start"], "end": D["test_end"], "n": D["test_rows"]})
-        g = pd.DataFrame(rows)
-        chart(alt.Chart(g).mark_bar(height=14, cornerRadius=3).encode(
-            y=alt.Y("row:N", sort=None, title=None),
-            x=alt.X("start:T", title=None, axis=alt.Axis(format="%Y-%m", tickCount={"interval": "month", "step": 3})), x2="end:T",
-            color=alt.Color("part:N", scale=alt.Scale(domain=[tr("train"), tr("validation"), tr("test")], range=[S1, S2, S3])),
-            tooltip=[alt.Tooltip("row:N", title=""), alt.Tooltip("part:N", title=""), alt.Tooltip("start:T", format="%Y-%m-%d"),
-                     alt.Tooltip("end:T", format="%Y-%m-%d"), alt.Tooltip("n:Q", format=",", title=tr("c_rows"))]), 260)
+        nf = st.number_input(L("عدد الـ folds", "Number of folds"), min_value=2, max_value=10, value=int(SET["folds"]), step=1)
+    with c3:
+        go_run = st.button(L("شغّل التدريب", "Run the pipeline"), type="primary", use_container_width=True)
+    if go_run:
+        out = ROOT / "runs" / f"test{ts.isoformat()}_folds{nf}_cap{st.session_state.cap}"
+        with st.spinner(L("يتدرب الموديل…", "Training…")):
+            res = subprocess.run([sys.executable, "-m", "capstone.run_all", "--test-start", ts.isoformat(), "--folds", str(nf),
+                                  "--capacity", str(st.session_state.cap / 100), "--out-dir", str(out)],
+                                 cwd=ROOT, capture_output=True, text=True)
+        if res.returncode == 0:
+            st.session_state._pending_run = str(out)
+            st.rerun()
+        st.error(L("فشل التشغيل:", "The run failed:"))
+        st.code(res.stderr[-2000:])
 
-# 4 ----------------------------------------------------------------------------- leakage
-with tabs[3]:
-    req(4)
-    L = P["leakage"]
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
-        st.subheader(tr("leak_h"))
-        callout("bad", tr("leak1", a=integer(L["exit_survey"]["zero_renewed"]), b=integer(L["exit_survey"]["nonzero_lapsed"])))
-        callout("bad", tr("leak2", m=integer(L["member_rate"]["members"]), e=pct(L["member_rate"]["share_exactly_equal"]),
-                         c=num(L["member_rate"]["correlation"])))
-    with c2:
-        st.subheader(tr("leak_chart"))
-        st.caption(tr("leak_note"))
-        ls = pd.DataFrame(L["scores"])
-        ls["final"] = ls.index == len(ls) - 1
-        b = alt.Chart(ls).encode(y=alt.Y("version:N", sort=None, title=None), x=alt.X("mean_ap:Q", title="Average precision", scale=alt.Scale(domain=[0, 1.15]), axis=alt.Axis(values=[0, .2, .4, .6, .8, 1])))
-        chart(b.mark_bar(height=18, cornerRadiusEnd=4).encode(
-                color=alt.condition("datum.final", alt.value(S1), alt.value(MUTED)),
-                tooltip=[alt.Tooltip("version:N", title=""), alt.Tooltip("mean_ap:Q", format=".3f", title="mean AP"), alt.Tooltip("std_ap:Q", format=".3f", title="std")])
-              + b.mark_text(align="left", dx=6, color=TEXT).encode(text=alt.Text("mean_ap:Q", format=".3f")), 250)
-        with st.expander(tr("table")):
-            html_table(ls[["version", "mean_ap", "std_ap"]].assign(mean_ap=ls["mean_ap"].map(num), std_ap=ls["std_ap"].map(num)),
-                       {"mean_ap", "std_ap"}, highlight=len(ls) - 1)
 
-# 5 ----------------------------------------------------------------------------- models
-with tabs[4]:
-    req(5)
-    cv = pd.DataFrame(P["cv"])
-    stats = (cv.groupby("candidate").agg(ap=("average_precision", "mean"), sd=("average_precision", "std"),
-                                         auc=("roc_auc", "mean"), aucsd=("roc_auc", "std")).reset_index())
+def page_r4() -> None:
+    head(4)
+    L4 = P["leakage"]
+    final = L4["scores"][-1]["mean_ap"]
+    checklist([
+        (L("تحديد كل مشكلة تسريب", "Identify each leakage issue"), L("لقينا عمودين: <code>exit_survey_score</code> و <code>member_lapse_rate</code>. وفحصنا باقي الأعمدة وما فيها شي مشبوه.",
+                                                                  "Two columns: <code>exit_survey_score</code> and <code>member_lapse_rate</code>. Every other column was scanned; none is suspicious.")),
+        (L("كيف اكتشفناه", "How it was detected"), L(f"<b>exit_survey_score</b>: جدول مقابل الهدف. القيمة 0 في كل الـ {iso(integer(L4['exit_survey']['zero_renewed']))} صف اللي جددوا، ومن 1 لـ 5 في كل الـ {iso(integer(L4['exit_survey']['nonzero_lapsed']))} اللي ما جددوا. وهو استبيان خروج، يعني ما يوجد إلا بعد ما يطلع العضو.<br>"
+                                                     f"<b>member_lapse_rate</b>: قيمته ثابتة لكل عضو مهما تغير التاريخ، وارتباطه بنسبة عدم التجديد الفعلية للعضو {iso(num(L4['member_rate']['correlation']))}، ويطابقها بالضبط عند {iso(pct(L4['member_rate']['share_exactly_equal']))} من الأعضاء. يعني هو الهدف نفسه محسوب على صفوف العضو، ومنها صفوف مستقبلية.",
+                                                     f"<b>exit_survey_score</b>: cross-tab against the target: 0 for all {integer(L4['exit_survey']['zero_renewed'])} renewed rows, 1–5 for all {integer(L4['exit_survey']['nonzero_lapsed'])} lapsed rows. It is an exit survey, so it only exists after leaving.<br>"
+                                                     f"<b>member_lapse_rate</b>: constant per member regardless of date, correlated {num(L4['member_rate']['correlation'])} with the member's observed lapse rate and exactly equal to it for {pct(L4['member_rate']['share_exactly_equal'])} of members: the target averaged over the member's rows, future ones included.")),
+        (L("الدرجة قبل الحذف وبعده", "Score before and after removal"), L(f"AP من <b>1.000</b> (الموديل يغش) إلى <b>{iso(num(final))}</b> (حقيقي) على نفس الـ folds.", f"AP from <b>1.000</b> (cheating) to <b>{num(final)}</b> (real) on the same folds.")),
+    ])
+    kpis([
+        (L("مع التسريب", "With the leaks"), num(L4["scores"][2]["mean_ap"]), L("درجة مثالية = غش", "perfect score = cheating")),
+        (L("بعد الحذف", "After removal"), num(final), L("الدرجة الحقيقية", "the real score")),
+        (L("member_lapse_rate لحاله", "member_lapse_rate alone"), num(L4["scores"][1]["mean_ap"]), L("عمود واحد يعطي درجة عالية", "one column scores high")),
+        (L("أعمدة مسربة", "Leaky columns"), "2", L("انحذفت من كل الموديلات", "removed from every model")),
+    ])
+    chart_title(L("AP لكل مجموعة أعمدة", "AP for each feature set"), L("logistic regression على نفس الـ folds. الأزرق = المجموعة النهائية.", "Logistic regression on the same folds. Blue = final feature set."))
+    ls = pd.DataFrame(L4["scores"])
+    ls["final"] = ls.index == len(ls) - 1
+    b = alt.Chart(ls).encode(y=alt.Y("version:N", sort=None, title=None),
+                             x=alt.X("mean_ap:Q", title="Average precision", scale=alt.Scale(domain=[0, 1.15]), axis=alt.Axis(values=[0, .2, .4, .6, .8, 1])))
+    chart(b.mark_bar(height=28, cornerRadiusEnd=6).encode(color=alt.condition("datum.final", alt.value(S1), alt.value(MUTED)),
+                                                           tooltip=[alt.Tooltip("version:N", title=""), alt.Tooltip("mean_ap:Q", format=".3f"), alt.Tooltip("std_ap:Q", format=".3f", title="std")])
+          + b.mark_text(align="left", dx=8, color=TEXT, fontWeight=700, fontSize=15).encode(text=alt.Text("mean_ap:Q", format=".3f")), 340)
+
+
+def page_r5() -> None:
+    head(5)
+    s = stats.set_index("candidate")
+    wide = cv.pivot(index="fold", columns="candidate", values="average_precision")
+    lr_wins = int((wide["logistic_regression"] > wide["gradient_boosted_trees"]).sum())
+    checklist([
+        (L("الـ baseline", "The baseline"), L(f"القاعدة البسيطة: AP {iso(num(s.loc['card_rule_low_visits', 'ap']))}، و«بدون إجراء» {iso(num(s.loc['majority_no_action', 'ap']))}.", f"Simple rule AP {num(s.loc['card_rule_low_visits', 'ap'])}; no action {num(s.loc['majority_no_action', 'ap'])}.")),
+        (L("موديل خطي منتظم", "Regularised linear model"), L(f"Logistic regression بـ L2: AP <b>{iso(num(s.loc['logistic_regression', 'ap']))}</b>.", f"L2 logistic regression: AP <b>{num(s.loc['logistic_regression', 'ap'])}</b>.")),
+        ("Gradient-boosted trees", L(f"HistGradientBoosting: AP {iso(num(s.loc['gradient_boosted_trees', 'ap']))}. جربنا 4 إعدادات وما وصل ولا واحد للموديل الخطي.", f"HistGradientBoosting: AP {num(s.loc['gradient_boosted_trees', 'ap'])}. Four settings tried; none reaches the linear model.")),
+        (L("نفس تقسيمات التحقق", "Consistent validation splits"), L(f"الأربعة على نفس الـ {iso(SET['folds'])} folds بالضبط.", f"All four on exactly the same {SET['folds']} folds.")),
+        (L("المتوسط والانتشار", "Mean and spread"), L("المتوسط ± الانحراف المعياري في البطاقات والرسم تحت.", "Mean ± standard deviation in the cards and chart below.")),
+    ])
+    kpis([(MODEL_NAMES[m], num(s.loc[m, "ap"]), f"± {num(s.loc[m, 'sd'])} · AUC {num(s.loc[m, 'auc'])}") for m in MODEL_NAMES])
+    callout("good", L(f"✓ <b>الفائز: logistic regression.</b> يتفوق على الـ boosting في {iso(lr_wins)} من {iso(len(wide))} folds، مو بس بالمتوسط.",
+                      f"✓ <b>Winner: logistic regression.</b> It beats boosting on {lr_wins} of {len(wide)} folds, not just on average."))
     order = list(MODEL_NAMES)
-    stats["name"] = stats["candidate"].map(MODEL_NAMES)
-    stats = stats.set_index("candidate").loc[order].reset_index()
-    stats["lo"], stats["hi"] = stats["ap"] - stats["sd"], stats["ap"] + stats["sd"]
+    st_ = stats.copy()
+    st_["name"] = st_["candidate"].map(MODEL_NAMES)
+    st_["lo"], st_["hi"] = st_["ap"] - st_["sd"], st_["ap"] + st_["sd"]
     color = alt.Color("name:N", scale=alt.Scale(domain=[MODEL_NAMES[m] for m in order], range=[MODEL_COLORS[m] for m in order]), legend=None)
     c1, c2 = st.columns(2, gap="large")
     with c1:
-        st.subheader(tr("m_mean"))
-        st.caption(tr("m_mean_note"))
-        b = alt.Chart(stats).encode(y=alt.Y("name:N", sort=None, title=None))
-        tip = [alt.Tooltip("name:N", title=""), alt.Tooltip("ap:Q", format=".3f", title="mean AP"), alt.Tooltip("sd:Q", format=".3f", title="std"),
-               alt.Tooltip("auc:Q", format=".3f", title="ROC-AUC")]
-        chart(b.mark_rule(strokeWidth=2).encode(x=alt.X("lo:Q", title="Average precision", scale=alt.Scale(domain=[0, 0.7])), x2="hi:Q", color=color)
-              + b.mark_point(filled=True, size=130, opacity=1, stroke="white", strokeWidth=2).encode(x="ap:Q", color=color, tooltip=tip)
-              + b.mark_text(align="left", dx=12, dy=-10, color=TEXT).encode(x="ap:Q", text=alt.Text("ap:Q", format=".3f")), 260)
+        chart_title(L("المتوسط ± الانحراف", "Mean ± spread"), L("النقطة = المتوسط، والخط = ± انحراف معياري.", "Dot = mean; line = ± one standard deviation."))
+        b = alt.Chart(st_).encode(y=alt.Y("name:N", sort=None, title=None))
+        chart(b.mark_rule(strokeWidth=4).encode(x=alt.X("lo:Q", title="Average precision", scale=alt.Scale(domain=[0, 0.7])), x2="hi:Q", color=color)
+              + b.mark_point(filled=True, size=320, opacity=1, stroke="white", strokeWidth=2).encode(x="ap:Q", color=color,
+                    tooltip=[alt.Tooltip("name:N", title=""), alt.Tooltip("ap:Q", format=".3f"), alt.Tooltip("sd:Q", format=".3f", title="std")])
+              + b.mark_text(dy=-20, color=TEXT, fontWeight=700, fontSize=15).encode(x="ap:Q", text=alt.Text("ap:Q", format=".3f")), 340)
     with c2:
-        st.subheader(tr("m_folds"))
-        st.caption(tr("m_folds_note"))
-        cv["name"] = cv["candidate"].map(MODEL_NAMES)
-        lc = alt.Color("name:N", scale=alt.Scale(domain=[MODEL_NAMES[m] for m in order], range=[MODEL_COLORS[m] for m in order]),
-                       legend=alt.Legend(title=None, orient="top", columns=2))
-        base = alt.Chart(cv).encode(x=alt.X("fold:O", title=tr("fold"), axis=alt.Axis(labelAngle=0)),
-                                    y=alt.Y("average_precision:Q", title="AP", scale=alt.Scale(domain=[0, 0.7])), color=lc)
-        chart(base.mark_line(strokeWidth=2) + base.mark_point(filled=True, size=70, opacity=1, stroke="white", strokeWidth=1.5).encode(
-            tooltip=[alt.Tooltip("name:N", title=""), alt.Tooltip("fold:O"), alt.Tooltip("average_precision:Q", format=".3f", title="AP")]), 260)
-    st.subheader(tr("m_hgb"))
-    st.caption(tr("m_hgb_note"))
+        chart_title(L("كل fold لحاله", "Fold by fold"), L("الأزرق فوق البرتقالي في كل fold.", "Blue is above orange on every fold."))
+        cvv = cv.assign(name=cv["candidate"].map(MODEL_NAMES))
+        lc = alt.Color("name:N", scale=alt.Scale(domain=[MODEL_NAMES[m] for m in order], range=[MODEL_COLORS[m] for m in order]), legend=alt.Legend(columns=2))
+        base = alt.Chart(cvv).encode(x=alt.X("fold:O", title="Fold", axis=alt.Axis(labelAngle=0)),
+                                     y=alt.Y("average_precision:Q", title="AP", scale=alt.Scale(domain=[0, 0.7])), color=lc)
+        chart(base.mark_line(strokeWidth=3) + base.mark_point(filled=True, size=120, opacity=1, stroke="white", strokeWidth=2).encode(
+            tooltip=[alt.Tooltip("name:N", title=""), "fold:O", alt.Tooltip("average_precision:Q", format=".3f", title="AP")]), 340)
+    chart_title(L("إعدادات gradient boosting اللي جربناها", "Gradient-boosted settings compared"),
+                L("آخر ثلاث إعدادات بينهم حوالي 0.001 بس (ضوضاء)، ولا واحد يوصل للموديل الخطي.", "The last three settings are within about 0.001 AP (noise); none reaches the linear model."))
     hg = pd.DataFrame(P["supporting"]["hgb_configurations"])
     dash = lambda v, f: "–" if v is None or (isinstance(v, float) and np.isnan(v)) else f(v)
-    hgt = pd.DataFrame({
-        "": hg["configuration"],
-        "leaves": hg["max_leaf_nodes"].map(lambda v: dash(v, lambda x: f"{x:.0f}")),
-        "learning rate": hg["learning_rate"].map(lambda v: dash(v, lambda x: f"{x:g}")),
-        "L2": hg["l2_regularization"].map(lambda v: dash(v, lambda x: f"{x:g}")),
-        "min leaf": hg["min_samples_leaf"].map(lambda v: dash(v, lambda x: f"{x:.0f}")),
-        "Mean AP": hg["mean_ap"].map(num), "Std": hg["std_ap"].map(num),
-    })
-    html_table(hgt, set(hgt.columns[1:]), highlight=int(hg.index[hg["configuration"].str.startswith("final")][0]))
+    t = pd.DataFrame({"": hg["configuration"], "leaves": hg["max_leaf_nodes"].map(lambda v: dash(v, lambda x: f"{x:.0f}")),
+                      "learning rate": hg["learning_rate"].map(lambda v: dash(v, lambda x: f"{x:g}")),
+                      "L2": hg["l2_regularization"].map(lambda v: dash(v, lambda x: f"{x:g}")),
+                      "Mean AP": hg["mean_ap"].map(num), "Std": hg["std_ap"].map(num)})
+    html_table(t, set(t.columns[1:]), highlight=int(hg.index[hg["configuration"].str.startswith("final")][0]))
 
-# 6 ----------------------------------------------------------------------------- threshold
-with tabs[5]:
-    req(6)
-    if st.session_state.mode == "auto":
-        callout("info", tr("thr_explain", l=int(C["lapse"]), c=int(C["call"]), be=num(C["breakeven"]), cap=num(cap_thr), p=num(p_star)))
-    else:
-        callout("info", tr("thr_manual", p=num(p_star), be=num(C["breakeven"]), cap=num(cap_thr)))
-    pol = policy_rows([(tr("pol_dev"), dev_pol), (tr("pol_test"), test_pol), (tr("pol_test_rule"), rule_test_pol), (tr("pol_test_none"), none_test)],
-                      with_rows=True)
-    html_table(pol, set(pol.columns[1:]), highlight=1)
+
+def decision_controls() -> None:
+    sec(L("🎚️ جرّب بنفسك", "🎚️ Try it yourself"), L("غيّر وشوف الأثر فوراً (سيناريو what-if).", "Change it and see the effect instantly (a what-if)."))
+    st.session_state.cap_pct = st.session_state.cap
+    st.session_state.w_mode = st.session_state.mode
+    st.session_state.w_thr = st.session_state.thr
+
+    def sync(state_key: str, widget_key: str) -> None:
+        st.session_state[state_key] = st.session_state[widget_key]
+
+    c1, c2, c3 = st.columns([1.3, 1, 1.3], gap="large")
+    with c1:
+        st.slider(L("نسبة الأعضاء اللي نقدر نتصل فيهم (capacity)", "Share of members the team can call (capacity)"), 5, 60, step=1, format="%d%%",
+                  key="cap_pct", on_change=sync, args=("cap", "cap_pct"))
+    with c2:
+        st.radio(L("طريقة اختيار الـ threshold", "Threshold"), ["auto", "manual"], key="w_mode", on_change=sync, args=("mode", "w_mode"), horizontal=True,
+                 format_func=lambda v: L("تلقائي من التكاليف", "Auto from costs") if v == "auto" else L("يدوي", "Manual"))
+    with c3:
+        st.slider(L("الـ threshold اليدوي", "Manual threshold"), 0.05, 0.90, step=0.005, format="%.3f", key="w_thr",
+                  on_change=sync, args=("thr", "w_thr"), disabled=st.session_state.mode == "auto")
+
+
+def page_r6() -> None:
+    head(6)
+    checklist([
+        (L("رسم precision-recall", "Precision-recall plot"), L("تحت، على توقعات out-of-fold، والنقطة على الـ threshold الحالي.", "Below, on out-of-fold predictions, with the current threshold marked.")),
+        (L("رسم calibration", "Calibration plot"), L("تحت، مع شرح وش يعني.", "Below, with what it means.")),
+        (L("threshold من تكاليف القرار", "Threshold from decision costs"), L(f"الاتصال يستاهل لو 0.25 × {iso(int(C['lapse']))} × p > {iso(int(C['call']))}، يعني p > {iso(num(C['breakeven']))}. والـ capacity تحتاج p ≥ {iso(num(cap_thr))}. فالـ threshold = الأكبر = <b>{iso(num(p_star))}</b>.",
+                                                                     f"A call pays if 0.25 × {int(C['lapse'])} × p > {int(C['call'])}, so p > {num(C['breakeven'])}; capacity needs p ≥ {num(cap_thr)}. Threshold = the larger = <b>{num(p_star)}</b>.")),
+        (L("التغطية", "Coverage"), L(f"{iso(pct(dev_pol['coverage']))} على التحقق، و {iso(pct(test_pol['coverage']))} على الاختبار.", f"{pct(dev_pol['coverage'])} on validation, {pct(test_pol['coverage'])} on test.")),
+        (L("التكلفة أو التوفير المتوقع", "Expected cost or saving"), L(f"توفير {sar(dev_pol['net_value_sar'])} على التحقق، و <b>{sar(test_pol['net_value_sar'])}</b> على الاختبار.", f"Saves {sar(dev_pol['net_value_sar'])} on validation and <b>{sar(test_pol['net_value_sar'])}</b> on test.")),
+    ])
+    decision_controls()
+    whatif_banner()
+    kpis([
+        ("Threshold (p*)", num(p_star), L("أقل احتمال نتصل عنده", "lowest probability we call at")),
+        (L("التغطية (اختبار)", "Coverage (test)"), pct(test_pol["coverage"]), L(f"{iso(integer(test_pol['n_called']))} اتصال", f"{integer(test_pol['n_called'])} calls")),
+        (L("التوفير (اختبار)", "Saving (test)"), sar(test_pol["net_value_sar"]), L(f"القاعدة: {sar(rule_test_pol['net_value_sar'])}", f"rule: {sar(rule_test_pol['net_value_sar'])}")),
+        ("Recall (" + L("اختبار", "test") + ")", pct(test_pol["recall_of_lapsers"]), L(f"إنذارات كاذبة: {iso(integer(test_pol['false_alarms']))}", f"false alarms: {integer(test_pol['false_alarms'])}")),
+    ])
+    t = policy_df([(L("التحقق (out-of-fold)", "Validation (out-of-fold)"), dev_pol), (L("الاختبار: الموديل", "Test: model"), test_pol),
+                   (L("الاختبار: القاعدة", "Test: rule"), rule_test_pol), (L("الاختبار: بدون اتصال", "Test: call nobody"), none_test)], with_rows=True)
+    html_table(t, set(t.columns[1:]), highlight=1)
 
     order_idx = np.argsort(-O["proba"].to_numpy(), kind="mergesort")
     tp = np.cumsum(y_dev[order_idx])
     k = np.arange(1, len(order_idx) + 1)
-    step = max(1, len(k) // 300)
-    curve = pd.DataFrame({"coverage": k / len(k), "value": SAVE * tp - C["call"] * k}).iloc[::step]
+    curve = pd.DataFrame({"coverage": k / len(k), "value": SAVE * tp - C["call"] * k}).iloc[:: max(1, len(k) // 300)]
     be_cov = float((O["proba"] >= C["breakeven"]).mean())
     c1, c2 = st.columns(2, gap="large")
     with c1:
-        st.subheader(tr("value_h"))
-        st.caption(tr("value_note"))
-        line = alt.Chart(curve).mark_line(strokeWidth=2, color=S1).encode(
-            x=alt.X("coverage:Q", title=tr("coverage"), axis=alt.Axis(format="%")),
-            y=alt.Y("value:Q", title=tr("net_value"), axis=alt.Axis(format="~s")),
-            tooltip=[alt.Tooltip("coverage:Q", format=".1%"), alt.Tooltip("value:Q", format=",.0f", title="SAR")])
-        vl = pd.DataFrame({"x": [capacity, be_cov], "label": [f"{tr('capacity_l')} {pct(capacity, 0)}", tr("breakeven_l")]})
-        rules = alt.Chart(vl).mark_rule(color=TEXT2).encode(x="x:Q")
-        rule_txt = alt.Chart(vl).mark_text(align="left", dx=4, dy=-6, color=TEXT, baseline="bottom").encode(x="x:Q", y=alt.value(14), text="label:N")
-        pt = pd.DataFrame({"x": [dev_pol["coverage"]], "y": [dev_pol["net_value_sar"]], "label": [sar(dev_pol["net_value_sar"])]})
-        dot = alt.Chart(pt).mark_point(filled=True, size=150, color=S2, opacity=1, stroke="white", strokeWidth=2).encode(x="x:Q", y="y:Q")
-        dot_txt = alt.Chart(pt).mark_text(align="left", dx=10, dy=-10, color=TEXT, fontWeight=600).encode(x="x:Q", y="y:Q", text="label:N")
-        chart(line + rules + rule_txt + dot + dot_txt, 300)
+        chart_title(L("التوفير حسب نسبة الاتصال", "Saving by share called"), L("نتصل بالأعلى خطراً أولاً. النقطة = الإعداد الحالي.", "Highest risk first. Dot = current setting."))
+        vl = pd.DataFrame({"x": [capacity, be_cov], "label": [f"capacity {pct(capacity, 0)}", "break-even"]})
+        pt = pd.DataFrame({"x": [dev_pol["coverage"]], "y": [dev_pol["net_value_sar"]], "label": [f"{dev_pol['net_value_sar']:,.0f}"]})
+        chart(alt.Chart(curve).mark_line(strokeWidth=3, color=S1).encode(
+                  x=alt.X("coverage:Q", title="Share called", axis=alt.Axis(format="%")),
+                  y=alt.Y("value:Q", title="Net value (SAR)", axis=alt.Axis(format="~s")),
+                  tooltip=[alt.Tooltip("coverage:Q", format=".1%"), alt.Tooltip("value:Q", format=",.0f")])
+              + alt.Chart(vl).mark_rule(color=TEXT2, strokeWidth=1.5).encode(x="x:Q")
+              + alt.Chart(vl).mark_text(align="left", dx=5, baseline="top", color=TEXT, fontWeight=600).encode(x="x:Q", y=alt.value(4), text="label:N")
+              + alt.Chart(pt).mark_point(filled=True, size=260, color=S2, opacity=1, stroke="white", strokeWidth=2).encode(x="x:Q", y="y:Q")
+              + alt.Chart(pt).mark_text(align="left", dx=12, dy=14, color=TEXT, fontWeight=700, fontSize=15).encode(x="x:Q", y="y:Q", text="label:N"), 380)
     with c2:
-        st.subheader(tr("pr_h"))
-        st.caption(tr("pr_note"))
+        chart_title("Precision-recall", L("الخط الأفقي = نسبة عدم التجديد الأساسية.", "Horizontal line = base lapse rate."))
         prec, rec, _ = precision_recall_curve(y_dev, O["proba"])
         pr = pd.DataFrame({"recall": rec, "precision": prec}).iloc[:: max(1, len(rec) // 400)]
-        cur = pd.DataFrame({"recall": [dev_pol["recall_of_lapsers"]],
-                            "precision": [(y_dev[dev_called].sum() / dev_called.sum()) if dev_called.sum() else 0],
-                            "label": [f"p* = {num(p_star)}"]})
-        base_rate = pd.DataFrame({"y": [y_dev.mean()]})
-        chart(alt.Chart(pr).mark_line(strokeWidth=2, color=S1).encode(
-                  x=alt.X("recall:Q", title=tr("recall"), axis=alt.Axis(format="%")),
-                  y=alt.Y("precision:Q", title=tr("precision"), axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
+        cur = pd.DataFrame({"recall": [dev_pol["recall_of_lapsers"]], "precision": [y_dev[dev_called].sum() / max(1, dev_called.sum())], "label": [f"p* = {num(p_star)}"]})
+        chart(alt.Chart(pr).mark_line(strokeWidth=3, color=S1).encode(
+                  x=alt.X("recall:Q", title="Recall", axis=alt.Axis(format="%")),
+                  y=alt.Y("precision:Q", title="Precision", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
                   tooltip=[alt.Tooltip("recall:Q", format=".1%"), alt.Tooltip("precision:Q", format=".1%")])
-              + alt.Chart(base_rate).mark_rule(color=AXIS).encode(y="y:Q")
-              + alt.Chart(cur).mark_point(filled=True, size=150, color=S2, opacity=1, stroke="white", strokeWidth=2).encode(x="recall:Q", y="precision:Q")
-              + alt.Chart(cur).mark_text(align="left", dx=10, dy=-10, color=TEXT, fontWeight=600).encode(x="recall:Q", y="precision:Q", text="label:N"), 300)
-
-    st.subheader(tr("cal_h"))
+              + alt.Chart(pd.DataFrame({"y": [y_dev.mean()]})).mark_rule(color=AXIS, strokeWidth=1.5).encode(y="y:Q")
+              + alt.Chart(cur).mark_point(filled=True, size=260, color=S2, opacity=1, stroke="white", strokeWidth=2).encode(x="recall:Q", y="precision:Q")
+              + alt.Chart(cur).mark_text(align="left", dx=12, dy=-12, color=TEXT, fontWeight=700, fontSize=15).encode(x="recall:Q", y="precision:Q", text="label:N"), 380)
     cal = P["calibration"]
-    c1, c2 = st.columns([1.2, 1], gap="large")
+    c1, c2 = st.columns([1.2, 1], gap="large", vertical_alignment="center")
     with c1:
+        chart_title(L("Calibration: هل الاحتمالات صادقة؟", "Calibration: are the probabilities honest?"), L("لو النقاط على الخط الرمادي، فالاحتمالات مضبوطة.", "Points on the grey line mean honest probabilities."))
         cd = pd.DataFrame({"pred": cal["mean_pred"], "obs": cal["frac_pos"]})
-        diag = pd.DataFrame({"pred": [0, 0.8], "obs": [0, 0.8]})
-        chart(alt.Chart(diag).mark_line(color=AXIS, strokeWidth=1).encode(
-                  x=alt.X("pred:Q", title=tr("predicted"), scale=alt.Scale(domain=[0, 0.8])),
-                  y=alt.Y("obs:Q", title=tr("observed"), scale=alt.Scale(domain=[0, 0.8])))
-              + alt.Chart(cd).mark_line(color=S1, strokeWidth=2) .encode(x="pred:Q", y="obs:Q")
-              + alt.Chart(cd).mark_point(filled=True, size=70, color=S1, opacity=1, stroke="white", strokeWidth=1.5).encode(
-                  x="pred:Q", y="obs:Q", tooltip=[alt.Tooltip("pred:Q", format=".3f", title=tr("predicted")), alt.Tooltip("obs:Q", format=".3f", title=tr("observed"))]), 300)
+        chart(alt.Chart(pd.DataFrame({"pred": [0, 0.8], "obs": [0, 0.8]})).mark_line(color=AXIS, strokeWidth=1.5).encode(
+                  x=alt.X("pred:Q", title="Predicted probability", scale=alt.Scale(domain=[0, 0.8])),
+                  y=alt.Y("obs:Q", title="Observed lapse rate", scale=alt.Scale(domain=[0, 0.8])))
+              + alt.Chart(cd).mark_line(color=S1, strokeWidth=3).encode(x="pred:Q", y="obs:Q")
+              + alt.Chart(cd).mark_point(filled=True, size=140, color=S1, opacity=1, stroke="white", strokeWidth=2).encode(
+                  x="pred:Q", y="obs:Q", tooltip=[alt.Tooltip("pred:Q", format=".3f"), alt.Tooltip("obs:Q", format=".3f")]), 360)
     with c2:
-        callout("info", tr("cal_text", m=num(cal["mean_proba"]), o=num(cal["observed"]), b=num(cal["brier"])))
+        callout("info", L(f"الموديل يتوقع <b>أقل من الواقع بشوي</b>: متوسط توقعه {iso(num(cal['mean_proba']))} والفعلي {iso(num(cal['observed']))}، و Brier = {iso(num(cal['brier']))}. السبب إن نسبة عدم التجديد ترتفع مع الوقت. ما يغير القرار لأن الـ capacity هي اللي تحدد الـ threshold، بس هو سبب لتحديث الموديل دورياً.",
+                          f"The model <b>under-predicts slightly</b>: mean prediction {num(cal['mean_proba'])} vs observed {num(cal['observed'])}, Brier = {num(cal['brier'])}, because the lapse rate rises over time. It does not change the decision, since capacity sets the threshold, but it is a reason to refresh the model regularly."))
 
-# 7 ----------------------------------------------------------------------------- slices
-with tabs[6]:
-    req(7)
-    fam = st.segmented_control(tr("sl_family"), ["plan", "tenure_bucket", "club"], default="plan",
-                               format_func=lambda f: tr("fam")[f], key="family") or "plan"
+
+def page_r7() -> None:
+    head(7)
     perplan = per_plan_capacity_calls(O, capacity)
     g_rep, p_rep = full_slice_report(O, dev_called), full_slice_report(O, perplan)
+    g_all, p_all = g_rep.set_index("slice"), p_rep.set_index("slice")
+    vt = P["supporting"]["visits_trend_experiment"]
+    checklist([
+        (L("3 شرائح على الأقل", "At least three slices"), L(f"ثلاث أنواع: خطة الاشتراك، ومدة العضوية، والنادي. المجموع {iso(N_SLICES)} شريحة.", f"Three families: plan, tenure and club, {N_SLICES} slices in all.")),
+        (L("الأعداد ومقاييس الخطأ", "Counts and error measures"), L("لكل شريحة: العدد، ونسبة عدم التجديد، و AP، والـ Recall، والإنذارات الكاذبة، والقيمة.", "Per slice: count, lapse rate, AP, recall, false alarms and value.")),
+        (L("دراسة أضعف شريحة", "Investigate the weakest slice"), L(f"<b>الاشتراك الشهري</b>: الموديل يلتقط {iso(pct(g_all.loc['plan=monthly', 'recall']))} بس منهم مقابل {iso(pct(g_all.loc['overall', 'recall']))} للكل، لأن نسبتهم الأساسية أقل فاحتمالاتهم ما توصل للـ threshold.",
+                                                                      f"<b>Monthly plans</b>: the model catches only {pct(g_all.loc['plan=monthly', 'recall'])} vs {pct(g_all.loc['overall', 'recall'])} overall; their lower base rate keeps their probabilities under the threshold.")),
+        (L("تجربة تغيير واحد", "Test one change"), L(f"threshold لكل خطة لحالها بدل threshold واحد. (وقبلها جربنا ميزة visits_trend وما غيرت شي: AP {iso(num(vt[0]['oof_ap_overall'], 4))} ← {iso(num(vt[1]['oof_ap_overall'], 4))}.)",
+                                                     f"A per-plan threshold instead of one global threshold. (A visits_trend feature was tried first and changed nothing: AP {num(vt[0]['oof_ap_overall'], 4)} → {num(vt[1]['oof_ap_overall'], 4)}.)")),
+        (L("أثره على كل الشرائح", "Its effect on every slice"), L(f"الرسم والجدول تحت يعرضون الـ {iso(N_SLICES)} شريحة كلها بالسياستين.", f"The chart and table below show all {N_SLICES} slices under both policies.")),
+    ])
+    whatif_banner()
+    kpis([
+        (L("Recall الشهري قبل", "Monthly recall before"), pct(g_all.loc["plan=monthly", "recall"]), L("threshold واحد للكل", "global threshold")),
+        (L("Recall الشهري بعد", "Monthly recall after"), pct(p_all.loc["plan=monthly", "recall"]), L("threshold لكل خطة", "per-plan threshold")),
+        (L("القيمة الإجمالية قبل", "Total value before"), sar(g_all.loc["overall", "net_value_sar"]), L("على التحقق", "on validation")),
+        (L("القيمة الإجمالية بعد", "Total value after"), sar(p_all.loc["overall", "net_value_sar"]), L("أقل، فأبقينا الأصل", "lower, so the original stays")),
+    ])
+    callout("info", L("<b>القرار:</b> أبقينا الـ threshold الواحد لأنه يعطي أعلى توفير. والـ threshold لكل خطة خيار موثق للإدارة لو العدالة بين الخطط أهم من التوفير.",
+                      "<b>Decision:</b> keep the global threshold, which saves the most. The per-plan threshold is documented as an option if fairness across plans matters more than SAR."))
+    fam = st.segmented_control(L("اختر نوع الشريحة", "Slice by"), ["plan", "tenure_bucket", "club"], default="plan", key="family",
+                               format_func=lambda f: {"plan": L("خطة الاشتراك", "Plan"), "tenure_bucket": L("مدة العضوية", "Tenure"), "club": L("النادي", "Club")}[f]) or "plan"
     keep = g_rep["slice"].eq("overall") | g_rep["slice"].str.startswith(fam + "=")
     g, p = g_rep[keep].reset_index(drop=True), p_rep[keep].reset_index(drop=True)
-    names = g["slice"].str.replace(fam + "=", "", regex=False).replace("overall", tr("overall"))
-    st.subheader(tr("sl_h"))
-    st.caption(tr("sl_note"))
-    long = pd.concat([pd.DataFrame({"slice": names, "policy": tr("pol_global"), "recall": g["recall"]}),
-                      pd.DataFrame({"slice": names, "policy": tr("pol_perplan"), "recall": p["recall"]})])
-    pc = alt.Color("policy:N", scale=alt.Scale(domain=[tr("pol_global"), tr("pol_perplan")], range=[S1, S2]), legend=alt.Legend(title=None, orient="top"))
-    b = alt.Chart(long).encode(y=alt.Y("slice:N", sort=list(names), title=None), yOffset=alt.YOffset("policy:N", sort=[tr("pol_global"), tr("pol_perplan")]),
-                               x=alt.X("recall:Q", title="Recall", axis=alt.Axis(format="%", values=[0, .25, .5, .75, 1]), scale=alt.Scale(domain=[0, 1])))
-    chart(b.mark_bar(height=11, cornerRadiusEnd=4).encode(color=pc, tooltip=[alt.Tooltip("slice:N", title=""), alt.Tooltip("policy:N", title=""), alt.Tooltip("recall:Q", format=".1%")])
-          + b.mark_text(align="left", dx=5, fontSize=11, color=TEXT2).encode(text=alt.Text("recall:Q", format=".0%")), max(220, 46 * len(names)))
-    tbl = pd.DataFrame({
-        tr("c_slice"): names, tr("c_n"): g["n"].map(integer), tr("c_rate"): g["rate"].map(pct), "AP": g["average_precision"].map(num),
-        tr("c_fa"): g["false_alarms"].map(integer), tr("c_rg"): g["recall"].map(pct), tr("c_rp"): p["recall"].map(pct),
-        tr("c_vg"): g["net_value_sar"].map(integer), tr("c_vp"): p["net_value_sar"].map(integer),
-    })
-    html_table(tbl, set(tbl.columns[1:]), highlight=0)
-    m = full_slice_report(O, dev_called).set_index("slice"), full_slice_report(O, perplan).set_index("slice")
-    vt = P["supporting"]["visits_trend_experiment"]
-    callout("info", tr("weak", r1=pct(m[0].loc["plan=monthly", "recall"]), ro=pct(m[0].loc["overall", "recall"]),
-                       r2=pct(m[1].loc["plan=monthly", "recall"]), v1=sar(m[0].loc["overall", "net_value_sar"]),
-                       v2=sar(m[1].loc["overall", "net_value_sar"]), a1=num(vt[0]["oof_ap_overall"], 4), a2=num(vt[1]["oof_ap_overall"], 4)))
+    names = g["slice"].str.replace(fam + "=", "", regex=False).replace("overall", L("الكل", "Overall"))
+    pg, pp = L("threshold واحد", "Global threshold"), L("لكل خطة", "Per-plan")
+    long = pd.concat([pd.DataFrame({"slice": names, "policy": pg, "recall": g["recall"]}), pd.DataFrame({"slice": names, "policy": pp, "recall": p["recall"]})])
+    chart_title(L("Recall لكل شريحة بالسياستين", "Recall per slice under both policies"))
+    b = alt.Chart(long).encode(y=alt.Y("slice:N", sort=list(names), title=None), yOffset=alt.YOffset("policy:N", sort=[pg, pp]),
+                               x=alt.X("recall:Q", title="Recall", axis=alt.Axis(format="%", values=[0, .25, .5, .75, 1]), scale=alt.Scale(domain=[0, 1.08])))
+    chart(b.mark_bar(height=16, cornerRadiusEnd=5).encode(color=alt.Color("policy:N", scale=alt.Scale(domain=[pg, pp], range=[S1, S2])),
+                                                           tooltip=[alt.Tooltip("slice:N", title=""), alt.Tooltip("policy:N", title=""), alt.Tooltip("recall:Q", format=".1%")])
+          + b.mark_text(align="left", dx=6, fontSize=13, color=TEXT).encode(text=alt.Text("recall:Q", format=".0%")), max(280, 64 * len(names)))
+    t = pd.DataFrame({L("الشريحة", "Slice"): names, L("العدد", "n"): g["n"].map(integer), L("نسبة عدم التجديد", "Lapse rate"): g["rate"].map(pct),
+                      "AP": g["average_precision"].map(num), L("إنذارات كاذبة", "False alarms"): g["false_alarms"].map(integer),
+                      f"Recall ({pg})": g["recall"].map(pct), f"Recall ({pp})": p["recall"].map(pct),
+                      L(f"القيمة ({pg})", f"Value ({pg})"): g["net_value_sar"].map(integer), L(f"القيمة ({pp})", f"Value ({pp})"): p["net_value_sar"].map(integer)})
+    html_table(t, set(t.columns[1:]), highlight=0)
 
-# 8 ----------------------------------------------------------------------------- comparison
-with tabs[7]:
-    req(8)
-    c = P["comparison"]
-    st.caption(tr("ci_note"))
-    lo_x = min(-0.05, c["ci_low"] - 0.01)
-    hi_x = max(0.04, c["min_worthwhile_effect"] + 0.015)
-    ci = pd.DataFrame({"y": [tr("ci_lbl")], "lo": [c["ci_low"]], "hi": [c["ci_high"]], "est": [c["point_estimate"]]})
-    refs = pd.DataFrame({"x": [0, c["min_worthwhile_effect"]], "label": [tr("zero"), f'{tr("mwe")} (+{c["min_worthwhile_effect"]})'], "c": [TEXT2, GOOD]})
+
+def page_r8() -> None:
+    head(8)
+    checklist([
+        (L("على نفس الصفوف", "Matched rows"), L(f"الموديلين على نفس الـ {iso(integer(D['test_rows']))} صف من فترة الاختبار، و bootstrap مقترن يسحب نفس الصفوف للاثنين.", f"Both models on the same {integer(D['test_rows'])} test rows; the paired bootstrap resamples the same rows for both.")),
+        (L("فترة ثقة 95%", "95% confidence interval"), L(f"10,000 إعادة سحب (seed 201): [{iso(signed(cmp['ci_low']))}, {iso(signed(cmp['ci_high']))}].", f"10,000 resamples (seed 201): [{signed(cmp['ci_low'])}, {signed(cmp['ci_high'])}].")),
+        (L("حد أدنى للتحسن محدد مسبقاً", "Predefined minimum worthwhile effect"), L(f"+{iso(cmp['min_worthwhile_effect'])} AP، ثبتناه قبل ما نشوف نتيجة الاختبار.", f"+{cmp['min_worthwhile_effect']} AP, fixed before the test result was seen.")),
+        (L("هل نعتمد المنافس؟", "Adopt the challenger?"), L("<b>لا.</b> نبقى على logistic regression.", "<b>No.</b> Keep logistic regression.")),
+    ])
+    kpis([
+        ("AP: Logistic regression", num(cmp["test_ap_logistic_regression"], 4), L("الموديل الحالي", "current model")),
+        ("AP: Gradient boosting", num(cmp["test_ap_gradient_boosted_trees"], 4), L("المنافس", "challenger")),
+        (L("الفرق", "Difference"), signed(cmp["point_estimate"]), L("المنافس ناقص الحالي", "challenger minus current")),
+        (L("المطلوب عشان نعتمده", "Needed to adopt"), f"+{cmp['min_worthwhile_effect']}", L("على الأقل", "at least")),
+    ])
+    lo_x, hi_x = min(-0.05, cmp["ci_low"] - 0.01), max(0.04, cmp["min_worthwhile_effect"] + 0.015)
     ticks = [round(v, 2) for v in np.arange(np.ceil(lo_x * 100) / 100, hi_x + 1e-9, 0.01)]
-    xs = alt.X("lo:Q", title=tr("diff"), scale=alt.Scale(domain=[lo_x, hi_x]), axis=alt.Axis(format="+.2f", values=ticks))
-    chart(alt.Chart(refs).mark_rule(strokeWidth=2).encode(x=alt.X("x:Q", scale=alt.Scale(domain=[lo_x, hi_x])), color=alt.Color("c:N", scale=None))
-          + alt.Chart(refs).mark_text(align="left", dx=6, baseline="top", color=TEXT, fontWeight=600).encode(x="x:Q", y=alt.value(4), text="label:N")
-          + alt.Chart(ci).mark_bar(height=10, cornerRadius=5, color=S2).encode(x=xs, x2="hi:Q", y=alt.Y("y:N", title=None, axis=None),
+    ci = pd.DataFrame({"y": ["CI"], "lo": [cmp["ci_low"]], "hi": [cmp["ci_high"]], "est": [cmp["point_estimate"]]})
+    refs = pd.DataFrame({"x": [0, cmp["min_worthwhile_effect"]], "label": ["No difference", "Minimum to adopt"], "c": [TEXT2, GOOD]})
+    chart_title(L("الفرق في AP مع فترة الثقة 95%", "Difference in AP with its 95% interval"),
+                L("الشريط البرتقالي كله يسار الصفر، يعني المنافس أسوأ بثقة. وعشان نعتمده لازم يكون كله يمين الخط الأخضر.", "The whole orange bar is left of zero: the challenger is confidently worse. To be adopted it would have to sit right of the green line."))
+    yax = alt.Y("y:N", axis=None)
+    chart(alt.Chart(refs).mark_rule(strokeWidth=3).encode(x=alt.X("x:Q", scale=alt.Scale(domain=[lo_x, hi_x])), color=alt.Color("c:N", scale=None))
+          + alt.Chart(refs).mark_text(align="left", dx=7, baseline="top", color=TEXT, fontWeight=700, fontSize=15).encode(x="x:Q", y=alt.value(6), text="label:N")
+          + alt.Chart(ci).mark_bar(height=16, cornerRadius=8, color=S2).encode(
+              x=alt.X("lo:Q", title="Difference in AP (challenger − current)", scale=alt.Scale(domain=[lo_x, hi_x]), axis=alt.Axis(format="+.2f", values=ticks)), x2="hi:Q", y=yax,
               tooltip=[alt.Tooltip("est:Q", format="+.4f", title="estimate"), alt.Tooltip("lo:Q", format="+.4f", title="2.5%"), alt.Tooltip("hi:Q", format="+.4f", title="97.5%")])
-          + alt.Chart(ci).mark_point(filled=True, size=180, color=S2, opacity=1, stroke="white", strokeWidth=2).encode(x="est:Q", y=alt.Y("y:N", axis=None))
-          + alt.Chart(ci).mark_text(align="left", dy=-16, color=TEXT).encode(x="lo:Q", y=alt.Y("y:N", axis=None), text="y:N"), 160)
-    fmt = dict(d=signed(c["point_estimate"]), lo=signed(c["ci_low"]), hi=signed(c["ci_high"]), m=c["min_worthwhile_effect"])
-    if c["ci_low"] > c["min_worthwhile_effect"]:
-        callout("good", tr("ci_good", **fmt))
-    elif c["ci_high"] < 0:
-        callout("bad", tr("ci_bad", **fmt))
+          + alt.Chart(ci).mark_point(filled=True, size=380, color=S2, opacity=1, stroke="white", strokeWidth=3).encode(x="est:Q", y=yax), 200)
+    if cmp["ci_low"] > cmp["min_worthwhile_effect"]:
+        callout("good", L("✓ <b>القرار: نعتمد المنافس.</b>", "✓ <b>Decision: adopt the challenger.</b>"))
+    elif cmp["ci_high"] < 0:
+        callout("bad", L(f"✕ <b>القرار: ما نعتمد المنافس.</b> فترة الثقة كلها تحت الصفر، يعني الـ boosting أسوأ بثقة، وبعيد عن +{iso(cmp['min_worthwhile_effect'])} المطلوبة.",
+                         f"✕ <b>Decision: do not adopt the challenger.</b> The whole interval is below zero, so boosting is confidently worse, far from the +{cmp['min_worthwhile_effect']} required."))
     else:
-        callout("info", tr("ci_mid", **fmt))
-    st.caption(f'AP: logistic regression {c["test_ap_logistic_regression"]:.4f} · gradient-boosted trees {c["test_ap_gradient_boosted_trees"]:.4f}')
+        callout("info", L("<b>القرار: نبقى على الموديل الحالي.</b> الفترة ما تتجاوز الحد الأدنى.", "<b>Decision: keep the current model.</b> The interval does not clear the minimum."))
 
-# 9 ----------------------------------------------------------------------------- responsible use
-with tabs[8]:
-    req(9)
+
+def page_r9() -> None:
+    head(9)
     ab = {r["feature_set"]: r["mean_ap"] for r in P["supporting"]["feature_ablation"]}
-    md('<div class="grid3">'
-       f'<div class="card"><div class="v"><b>{tr("fn_h")}</b></div><div class="k" style="margin-top:6px">{tr("fn")}</div></div>'
-       f'<div class="card"><div class="v"><b>{tr("fp_h")}</b></div><div class="k" style="margin-top:6px">{tr("fp")}</div></div>'
-       f'<div class="card"><div class="v"><b>{tr("min_h")}</b></div><div class="k" style="margin-top:6px">'
-       f'{tr("min", a=num(ab["without age"]), j=num(ab["without joined_channel"]), p=num(ab["without payment_method"]), f=num(ab["final features"]))}</div></div>'
-       "</div>")
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
-        st.subheader(tr("lim_h"))
-        vals = dict(a=pct(D["dev_rate"]), b=pct(D["test_rate"]), c=pct(test_pol["coverage"]))
-        md("<ul>" + "".join(f"<li>{s.format(**vals)}</li>" for s in tr("lims")) + "</ul>")
-    with c2:
-        st.subheader(tr("repro_h"))
-        st.caption(tr("repro"))
-        st.code("uv sync\nuv run pytest tests/\nuv run python -m capstone.run_all\nuv run python -m capstone.dashboard", language="bash")
-        st.code("uv run python -m capstone.run_all --test-start 2026-03-01 --out-dir runs/split_march\n"
-                "uv run python -m capstone.dashboard runs/split_march", language="bash")
+    checklist([
+        (L("ضرر الحالات اللي تفوتنا", "Harm from missed cases"), L(f"العضو يطلع بدون أي عرض. وادي تخسر {iso(int(C['lapse']))} ريال، والعضو يخسر عرض كان ممكن يبقيه.", f"The member leaves with no offer: Wadi loses SAR {int(C['lapse'])} and the member loses an offer that might have kept them.")),
+        (L("ضرر الإنذارات الكاذبة", "Harm from false alarms"), L(f"{iso(int(C['call']))} ريال من وقت الموظف، وعضو مخلص يجيه اتصال «هل بتطلع؟» ممكن يضايقه.", f"SAR {int(C['call'])} of agent time, and a loyal member gets an “are you leaving?” call that may feel unwelcome.")),
+        (L("استبعاد البيانات غير الضرورية", "Omit unnecessary data"), L(f"شلنا المعرّفات والتسريب. وجربنا نحذف الأعمدة الشخصية: بدون age يصير AP {iso(num(ab['without age']))}، وبدون joined_channel {iso(num(ab['without joined_channel']))}، وبدون payment_method {iso(num(ab['without payment_method']))} (مقابل {iso(num(ab['final features']))}). كلها تفيد فأبقيناها، بس لازم نتأكد إن الموديل ما يظلم فئة عمرية.",
+                                                                     f"Identifiers and leaks removed. Personal columns tested by removal: without age AP {num(ab['without age'])}, without joined_channel {num(ab['without joined_channel'])}, without payment_method {num(ab['without payment_method'])} (vs {num(ab['final features'])}). Each helps, so each stays; recall by age group must be checked before deployment.")),
+        (L("حدود التحقق", "Validation limitations"), L(f"(1) ما قسنا الأثر السببي للاتصال. (2) نسبة عدم التجديد ارتفعت من {iso(pct(D['dev_rate']))} إلى {iso(pct(D['test_rate']))}. (3) ما جربنا أندية أو خطط جديدة. (4) فيه 75 صف بمعرّفات متصادمة. (5) فترة اختبار وحدة بس.",
+                                                     f"(1) The causal effect of a call is not measured. (2) The lapse rate rose from {pct(D['dev_rate'])} to {pct(D['test_rate'])}. (3) Unseen clubs or plans were not tested. (4) 75 rows have colliding IDs. (5) A single test period.")),
+        (L("seed ثابت", "Fixed seed"), "<code>SEED = 201</code>"),
+        (L("ملف قفل للبيئة", "Environment lock file"), "<code>uv.lock</code> + <code>.python-version</code> (Python 3.11)"),
+        (L("أوامر إعادة التشغيل", "Rerun commands"), L("تحت، وفي الـ README. نسخة نظيفة تطلع نفس الأرقام بالضبط.", "Below and in the README; a clean clone reproduces the exact numbers.")),
+    ])
+    chart_title(L("أوامر إعادة التشغيل", "Rerun commands"))
+    st.code("uv sync\nuv run pytest tests/\nuv run python -m capstone.run_all\nuv run python -m capstone.dashboard", language="bash")
+    chart_title(L("أوامر الـ what-if للدفاع", "What-if commands for the defence"))
+    st.code("uv run python -m capstone.run_all --capacity 0.30 --out-dir runs/capacity_30\n"
+            "uv run python -m capstone.run_all --threshold 0.25 --out-dir runs/threshold_025\n"
+            "uv run python -m capstone.run_all --test-start 2026-03-01 --out-dir runs/split_march", language="bash")
+
+
+def page_submit() -> None:
+    md(f'<div class="page-head"><div class="num">📦</div><div><h1>{L("التسليم والتقييم", "Submission and grading")}</h1>'
+       f'<div class="en">Guideline sections 03–05</div></div></div>')
+    md(f'<div class="pdf"><div class="lbl">📄 {L("المطلوب في ملف الإرشادات (نص حرفي)", "What the guideline asks (verbatim)")}</div>'
+       '<div class="quote">“Submit the URL of a public GitHub repository containing runnable scripts or notebooks, a dependency lock file, a fixed seed and a completed README based on the official template. A reviewer must be able to reproduce the results from a clean clone. Keep run logs and commit history as evidence.”</div>'
+       + ('<div class="tr">سلّم رابط مستودع GitHub عام فيه سكربتات تشتغل، وملف قفل للمكتبات، و seed ثابت، و README كامل حسب القالب الرسمي. لازم المقيّم يقدر يعيد النتائج من نسخة نظيفة. واحتفظ بسجلات التشغيل وتاريخ الـ commits كدليل.</div>' if LANG == "ar" else "")
+       + "</div>")
+    submission_table()
+    sec(L("توزيع الدرجات", "Assessment rubric"))
+    rub = pd.DataFrame([
+        ("Framing and baseline", "15%", L("المتطلب 1 و 2", "Requirements 1, 2")),
+        ("Pipeline and validation", "25%", L("المتطلب 3 و 5", "Requirements 3, 5")),
+        ("Leakage audit", "20%", L("المتطلب 4", "Requirement 4")),
+        ("Metrics, threshold and error analysis", "25%", L("المتطلب 6 و 7", "Requirements 6, 7")),
+        ("Comparison and reproducibility", "15%", L("المتطلب 8 و 9", "Requirements 8, 9")),
+    ], columns=[L("المعيار", "Criterion"), L("الوزن", "Weight"), L("وين تلقاه هنا", "Where it is here")])
+    html_table(rub, {L("الوزن", "Weight")})
+    sec(L("الدفاع المباشر", "Live defence"))
+    callout("warn", L("<b>8 دقائق عرض + 4 دقائق أسئلة.</b> المقيّم ممكن يغير الـ split أو الـ threshold ويطلب منك تتوقع الأثر وتعيد التشغيل. هنا تقدر: الـ threshold والـ capacity في صفحة المتطلب 6، والـ split في صفحة المتطلب 3.",
+                      "<b>8 minutes + 4 minutes of questions.</b> The assessor may change a split or threshold and ask you to predict the effect and rerun. Here: threshold and capacity on requirement 6, the split on requirement 3."))
+
+
+PAGE_FUNCS = {"home": page_home, "r1": page_r1, "r2": page_r2, "r3": page_r3, "r4": page_r4, "r5": page_r5,
+              "r6": page_r6, "r7": page_r7, "r8": page_r8, "r9": page_r9, "submit": page_submit}
+PAGE_FUNCS[st.session_state.page]()
