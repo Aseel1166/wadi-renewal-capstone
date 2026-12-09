@@ -308,13 +308,16 @@ REQ_AR = {
 }
 
 
+PAGE_ICONS = {1: "🎯", 2: "📏", 3: "🧪", 4: "🔍", 5: "🏆", 6: "🎚️", 7: "🔬", 8: "⚖️", 9: "🛡️"}
+
+
 def page_label(p: str) -> str:
     if p == "home":
         return L("🏠  الصفحة الرئيسية", "🏠  Home")
     if p == "submit":
         return L("📦  التسليم والتقييم", "📦  Submission and grading")
     n = int(p[1:])
-    return f"{n} · " + (REQ[n][0] if LANG == "ar" else REQ[n][1])
+    return f"{PAGE_ICONS[n]}  " + (REQ[n][0] if LANG == "ar" else REQ[n][1])
 
 
 def go(p: str) -> None:
