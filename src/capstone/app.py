@@ -359,7 +359,7 @@ with st.sidebar:
     st.selectbox(L("النتائج المعروضة", "Results shown"), options, key="run_dir", format_func=label_of)
     st.divider()
     # LANG was read from session state at the top, so the switch can sit at the bottom
-    st.radio("Language · اللغة", ["en", "ar"], key="lang", horizontal=True,
+    st.radio("Language", ["en", "ar"], key="lang", horizontal=True,
              format_func=lambda v: "العربية" if v == "ar" else "English")
 
 # ============================================================================ live policy
