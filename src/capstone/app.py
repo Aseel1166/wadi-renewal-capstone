@@ -33,9 +33,9 @@ from capstone.slices import full_slice_report, per_plan_capacity_calls
 from capstone.threshold import evaluate_calls
 
 # ============================================================================ look
-S1, S2, S3, S4 = "#257de0", "#f47230", "#00b894", "#f2a600"   # validated categorical order
-MUTED, TEXT, TEXT2, GRID, AXIS = "#c3c9d2", "#14213d", "#4b5563", "#e5e7eb", "#b8bec8"
-GOOD = "#0a7a2f"
+S1, S2, S3, S4 = "#9887ef", "#e76624", "#00a888", "#d28e05"   # categorical order, validated on the dark surface
+MUTED, TEXT, TEXT2, GRID, AXIS = "#4a4166", "#ede9fe", "#b4acd2", "#2a2340", "#4a4166"
+SURFACE, GOOD = "#161127", "#34d399"
 FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif'
 
 CSS = """
@@ -46,73 +46,89 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], butto
   font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif !important;
 }
 html { font-size: 17px; }
+[data-testid="stAppViewContainer"] {
+  background: radial-gradient(1100px 600px at 85% -10%, rgba(139,92,246,.22), transparent 60%),
+              radial-gradient(900px 500px at 0% 30%, rgba(192,38,211,.10), transparent 60%), #0d0a1a;
+}
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #151026 0%, #110d20 100%); border-inline-end: 1px solid #2c2446; }
 [data-testid="stMainBlockContainer"] { padding-top: 1.6rem; padding-bottom: 4rem; max-width: 1180px; }
 .stMarkdown p, .stMarkdown li { font-size: 1.06rem; line-height: 1.85; }
-[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { font-size: 1rem; font-weight: 600; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { font-size: 1rem; font-weight: 600; color: #c4b5fd; }
 [data-testid="stSidebar"] [role="radiogroup"] label p { font-size: 1.02rem; }
-[data-testid="stSidebar"] [role="radiogroup"] label { padding: 5px 4px; }
+[data-testid="stSidebar"] [role="radiogroup"] label { padding: 6px 8px; border-radius: 10px; transition: background .15s; }
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: rgba(139,92,246,.12); }
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: rgba(139,92,246,.22); }
 [data-testid="stWidgetLabel"] p { font-size: 1rem; }
 [data-testid="stExpander"] summary p { font-size: 1.02rem; font-weight: 600; }
+.stButton button { border-radius: 12px; border: 1px solid #3a2f5c; background: #1d1733; transition: all .15s; }
+.stButton button:hover { border-color: #8b5cf6; color: #ddd6fe; background: #251c42; box-shadow: 0 0 0 3px rgba(139,92,246,.18); }
 .stButton button p { font-size: 1rem; font-weight: 600; }
+.stButton button[kind="primary"] { background: linear-gradient(120deg, #7c3aed, #a855f7); border: none; color: #fff; }
 
-.banner { background: linear-gradient(120deg, #0e3d7e 0%, #1b64be 60%, #2f86e6 100%); color: #fff;
-  border-radius: 22px; padding: 30px 34px; margin-bottom: 22px; box-shadow: 0 14px 34px -18px rgba(14,61,126,.7); }
-.banner .kicker { font-size: .95rem; opacity: .85; margin-bottom: 6px; }
+.banner { background: linear-gradient(125deg, #2e1065 0%, #5b21b6 45%, #9333ea 80%, #c026d3 100%); color: #fff;
+  border-radius: 24px; padding: 32px 36px; margin-bottom: 22px; position: relative; overflow: hidden;
+  box-shadow: 0 20px 50px -20px rgba(147,51,234,.65), inset 0 1px 0 rgba(255,255,255,.12); }
+.banner::after { content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%; inset-inline-end: -120px; top: -180px;
+  background: radial-gradient(circle, rgba(255,255,255,.18), transparent 65%); }
+.banner .kicker { font-size: .95rem; opacity: .85; margin-bottom: 6px; letter-spacing: .02em; }
 .banner h1 { color: #fff; font-size: 2.15rem; line-height: 1.35; margin: 0 0 10px; font-weight: 700; padding: 0; }
 .banner p { font-size: 1.15rem; line-height: 1.8; margin: 0; opacity: .96; }
-.banner b { color: #ffe08a; }
+.banner b { color: #fde68a; }
 
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 6px 0 10px; }
-.kpi { background: #fff; border: 1px solid #e3e7ee; border-radius: 18px; padding: 18px 20px; box-shadow: 0 2px 8px -4px rgba(16,24,40,.10); }
-.kpi .lbl { font-size: .98rem; color: #4b5563; font-weight: 500; }
-.kpi .val { font-size: clamp(1.7rem, 2.35vw, 2.5rem); white-space: nowrap; font-weight: 700; color: #14213d; line-height: 1.25; margin-top: 4px; unicode-bidi: plaintext; }
-.kpi .sub { font-size: .92rem; color: #4b5563; margin-top: 4px; line-height: 1.6; }
-.kpi.main { background: linear-gradient(140deg, #eaf3fe, #ffffff 75%); border-color: #c7dcf6; }
-.kpi.main .val { color: #0e3d7e; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 6px 0 12px; }
+.kpi { background: linear-gradient(160deg, #1d1733, #161127); border: 1px solid #2c2446; border-radius: 18px; padding: 18px 20px;
+  box-shadow: 0 10px 24px -16px rgba(0,0,0,.8); }
+.kpi .lbl { font-size: .98rem; color: #b4acd2; font-weight: 500; }
+.kpi .val { font-size: clamp(1.7rem, 2.35vw, 2.5rem); white-space: nowrap; font-weight: 700; color: #f5f3ff; line-height: 1.25; margin-top: 4px; unicode-bidi: plaintext; }
+.kpi .sub { font-size: .92rem; color: #a59cc6; margin-top: 4px; line-height: 1.6; }
+.kpi.main { background: linear-gradient(150deg, rgba(139,92,246,.35), rgba(29,23,51,.9) 70%); border-color: #6d4fd1; }
+.kpi.main .val { background: linear-gradient(90deg, #e9d5ff, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-.sec { font-size: 1.45rem; font-weight: 700; color: #14213d; margin: 26px 0 10px; }
-.sec small { font-size: .95rem; font-weight: 500; color: #4b5563; margin-inline-start: 8px; }
+.sec { font-size: 1.45rem; font-weight: 700; color: #f5f3ff; margin: 28px 0 12px; }
+.sec small { font-size: .95rem; font-weight: 500; color: #a59cc6; margin-inline-start: 8px; }
 
-.req-card { background: #fff; border: 1px solid #e3e7ee; border-radius: 18px; padding: 16px 18px 10px; min-height: 200px; margin-bottom: 6px; }
+.req-card { background: linear-gradient(160deg, #1d1733, #151024); border: 1px solid #2c2446; border-radius: 18px; padding: 16px 18px 10px;
+  min-height: 200px; margin-bottom: 6px; transition: border-color .2s, transform .2s; }
+.req-card:hover { border-color: #7c5ce0; transform: translateY(-2px); }
 .req-card .top { display: flex; align-items: center; gap: 10px; }
-.num { flex: none; width: 38px; height: 38px; border-radius: 50%; background: #1b64be; color: #fff; display: grid;
-  place-items: center; font-weight: 700; font-size: 1.05rem; }
-.req-card .t { font-size: 1.12rem; font-weight: 700; color: #14213d; line-height: 1.4; }
-.req-card .en { font-size: .85rem; color: #6b7280; }
-.req-card .w { font-size: .82rem; color: #1b64be; font-weight: 600; }
-.req-card .res { font-size: .98rem; color: #1f2937; margin-top: 10px; line-height: 1.7; }
-.done { display: inline-block; background: #e6f4ea; color: #0a7a2f; font-weight: 700; font-size: .85rem; border-radius: 999px; padding: 2px 10px; }
+.num { flex: none; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #c026d3); color: #fff; display: grid;
+  place-items: center; font-weight: 700; font-size: 1.05rem; box-shadow: 0 6px 16px -6px rgba(168,85,247,.8); }
+.req-card .t { font-size: 1.12rem; font-weight: 700; color: #f5f3ff; line-height: 1.4; }
+.req-card .en { font-size: .85rem; color: #8f86b0; }
+.req-card .w { font-size: .82rem; color: #c4b5fd; font-weight: 600; }
+.req-card .res { font-size: .98rem; color: #d9d4ee; margin-top: 10px; line-height: 1.7; }
+.done { display: inline-block; background: rgba(52,211,153,.14); color: #6ee7b7; font-weight: 700; font-size: .85rem; border-radius: 999px; padding: 2px 10px; }
 
 .page-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
-.page-head .num { width: 52px; height: 52px; font-size: 1.4rem; }
-.page-head h1 { font-size: 2rem; margin: 0; padding: 0; text-align: start; color: #14213d; font-weight: 700; line-height: 1.3; }
-.page-head .en { font-size: 1rem; color: #6b7280; }
+.page-head .num { width: 54px; height: 54px; font-size: 1.4rem; }
+.page-head h1 { font-size: 2rem; margin: 0; padding: 0; text-align: start; color: #f5f3ff; font-weight: 700; line-height: 1.3; }
+.page-head .en { font-size: 1rem; color: #a59cc6; }
 
-.pdf { background: #f8fafc; border: 1px solid #dbe3ee; border-inline-start: 6px solid #1b64be; border-radius: 14px;
+.pdf { background: rgba(139,92,246,.08); border: 1px solid #33295a; border-inline-start: 6px solid #a855f7; border-radius: 14px;
   padding: 16px 20px; margin: 0 0 18px; }
-.pdf .lbl { font-size: .9rem; font-weight: 700; color: #1b64be; margin-bottom: 6px; }
-.pdf .quote { direction: ltr; text-align: left; font-size: 1.08rem; line-height: 1.75; color: #14213d; font-style: italic; }
-.pdf .tr { font-size: 1.04rem; line-height: 1.85; color: #374151; margin-top: 8px; }
+.pdf .lbl { font-size: .9rem; font-weight: 700; color: #c4b5fd; margin-bottom: 6px; }
+.pdf .quote { direction: ltr; text-align: left; font-size: 1.08rem; line-height: 1.75; color: #ede9fe; font-style: italic; }
+.pdf .tr { font-size: 1.04rem; line-height: 1.85; color: #cfc8e8; margin-top: 8px; }
 
-table.chk { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; overflow: hidden; margin: 4px 0 14px; }
-table.chk th { background: #f3f6fa; color: #374151; font-size: .95rem; font-weight: 600; padding: 11px 14px; text-align: start; }
-table.chk td { padding: 12px 14px; border-top: 1px solid #edf0f4; font-size: 1.02rem; line-height: 1.75; vertical-align: top; text-align: start; }
-table.chk td.item { font-weight: 600; color: #14213d; width: 28%; }
+table.chk, table.t { width: 100%; border-collapse: separate; border-spacing: 0; background: #161127; border: 1px solid #2c2446; border-radius: 16px; overflow: hidden; margin: 6px 0 14px; }
+table.chk th, table.t th { background: #1f1838; color: #c4b5fd; font-size: .95rem; font-weight: 600; padding: 11px 14px; text-align: start; border: none; }
+table.chk td { padding: 12px 14px; border: none; border-top: 1px solid #261f3d; font-size: 1.02rem; line-height: 1.75; vertical-align: top; text-align: start; color: #e4dff5; }
+table.chk td.item { font-weight: 600; color: #f5f3ff; width: 28%; }
 table.chk td.ok { width: 56px; text-align: center; font-size: 1.25rem; }
-
-table.t { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; overflow: hidden; margin: 6px 0; }
-table.t th { background: #f3f6fa; color: #374151; font-weight: 600; font-size: .95rem; padding: 10px 12px; text-align: start; }
-table.t td { padding: 10px 12px; border-top: 1px solid #edf0f4; font-size: 1rem; text-align: start; }
+table.t td { padding: 10px 12px; border: none; border-top: 1px solid #261f3d; font-size: 1rem; text-align: start; color: #e4dff5; }
 table.t td.n, table.t th.n { text-align: end; font-variant-numeric: tabular-nums; direction: ltr; }
-table.t tr.hl td { background: #eaf3fe; font-weight: 700; }
+table.t tr.hl td { background: rgba(139,92,246,.18); font-weight: 700; color: #fff; }
+.stMarkdown code { background: rgba(139,92,246,.18) !important; color: #e9d5ff !important; border-radius: 6px; padding: 1px 6px; }
 
-.callout { border-radius: 14px; padding: 15px 18px; margin: 10px 0; font-size: 1.05rem; line-height: 1.85; }
-.callout.info { background: #eef5fd; border: 1px solid #d3e5fa; }
-.callout.bad { background: #fdeeec; border: 1px solid #f6d0cb; }
-.callout.good { background: #e9f6ec; border: 1px solid #c9e8d1; }
-.callout.warn { background: #fff6dc; border: 1px solid #f3dd9b; }
-.chart-title { font-size: 1.15rem; font-weight: 700; color: #14213d; margin: 18px 0 2px; }
-.chart-note { font-size: .98rem; color: #4b5563; margin: 0 0 6px; line-height: 1.7; }
+.callout { border-radius: 14px; padding: 15px 18px; margin: 10px 0; font-size: 1.05rem; line-height: 1.85; color: #ede9fe; }
+.callout.info { background: rgba(139,92,246,.12); border: 1px solid #3d3170; }
+.callout.bad { background: rgba(239,68,68,.12); border: 1px solid #6b2a35; }
+.callout.good { background: rgba(52,211,153,.10); border: 1px solid #1f5c4a; }
+.callout.warn { background: rgba(245,158,11,.12); border: 1px solid #6b5220; }
+.chart-title { font-size: 1.15rem; font-weight: 700; color: #f5f3ff; margin: 18px 0 2px; }
+.chart-note { font-size: .98rem; color: #a59cc6; margin: 0 0 6px; line-height: 1.7; }
+[data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"] { background: #161127; border: 1px solid #2c2446; border-radius: 16px; padding: 0; overflow: hidden; }
 .vega-embed { direction: ltr; }
 pre, code { direction: ltr; unicode-bidi: isolate; }
 @media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } }
@@ -200,6 +216,7 @@ def chart_title(title: str, note: str = "") -> None:
 def chart(c, height: int = 360) -> None:
     c = (
         c.properties(height=height)
+        .configure(background="transparent", padding={"left": 14, "right": 22, "top": 14, "bottom": 10})
         .configure_view(strokeWidth=0)
         .configure_axis(gridColor=GRID, domainColor=AXIS, tickColor=AXIS, labelColor=TEXT2, titleColor=TEXT2,
                         labelFontSize=14, titleFontSize=14, titleFontWeight=600, labelFont=FONT, titleFont=FONT,
@@ -631,7 +648,7 @@ def page_r4() -> None:
         (L("member_lapse_rate لحاله", "member_lapse_rate alone"), num(L4["scores"][1]["mean_ap"]), L("عمود واحد يعطي درجة عالية", "one column scores high")),
         (L("أعمدة مسربة", "Leaky columns"), "2", L("انحذفت من كل الموديلات", "removed from every model")),
     ])
-    chart_title(L("AP لكل مجموعة أعمدة", "AP for each feature set"), L("logistic regression على نفس الـ folds. الأزرق = المجموعة النهائية.", "Logistic regression on the same folds. Blue = final feature set."))
+    chart_title(L("AP لكل مجموعة أعمدة", "AP for each feature set"), L("logistic regression على نفس الـ folds. البنفسجي = المجموعة النهائية.", "Logistic regression on the same folds. Purple = final feature set."))
     ls = pd.DataFrame(L4["scores"])
     ls["final"] = ls.index == len(ls) - 1
     b = alt.Chart(ls).encode(y=alt.Y("version:N", sort=None, title=None),
@@ -653,7 +670,7 @@ def page_r5() -> None:
         (L("نفس تقسيمات التحقق", "Consistent validation splits"), L(f"الأربعة على نفس الـ {iso(SET['folds'])} folds بالضبط.", f"All four on exactly the same {SET['folds']} folds.")),
         (L("المتوسط والانتشار", "Mean and spread"), L("المتوسط ± الانحراف المعياري في البطاقات والرسم تحت.", "Mean ± standard deviation in the cards and chart below.")),
     ])
-    kpis([(MODEL_NAMES[m], num(s.loc[m, "ap"]), f"± {num(s.loc[m, 'sd'])} · AUC {num(s.loc[m, 'auc'])}") for m in MODEL_NAMES])
+    kpis([(MODEL_NAMES[m], num(s.loc[m, "ap"]), iso(f"± {num(s.loc[m, 'sd'])}") + " · " + iso(f"AUC {num(s.loc[m, 'auc'])}")) for m in MODEL_NAMES])
     callout("good", L(f"✓ <b>الفائز: logistic regression.</b> يتفوق على الـ boosting في {iso(lr_wins)} من {iso(len(wide))} folds، مو بس بالمتوسط.",
                       f"✓ <b>Winner: logistic regression.</b> It beats boosting on {lr_wins} of {len(wide)} folds, not just on average."))
     order = list(MODEL_NAMES)
@@ -666,16 +683,16 @@ def page_r5() -> None:
         chart_title(L("المتوسط ± الانحراف", "Mean ± spread"), L("النقطة = المتوسط، والخط = ± انحراف معياري.", "Dot = mean; line = ± one standard deviation."))
         b = alt.Chart(st_).encode(y=alt.Y("name:N", sort=None, title=None))
         chart(b.mark_rule(strokeWidth=4).encode(x=alt.X("lo:Q", title="Average precision", scale=alt.Scale(domain=[0, 0.7])), x2="hi:Q", color=color)
-              + b.mark_point(filled=True, size=320, opacity=1, stroke="white", strokeWidth=2).encode(x="ap:Q", color=color,
+              + b.mark_point(filled=True, size=320, opacity=1, stroke=SURFACE, strokeWidth=2).encode(x="ap:Q", color=color,
                     tooltip=[alt.Tooltip("name:N", title=""), alt.Tooltip("ap:Q", format=".3f"), alt.Tooltip("sd:Q", format=".3f", title="std")])
               + b.mark_text(dy=-20, color=TEXT, fontWeight=700, fontSize=15).encode(x="ap:Q", text=alt.Text("ap:Q", format=".3f")), 340)
     with c2:
-        chart_title(L("كل fold لحاله", "Fold by fold"), L("الأزرق فوق البرتقالي في كل fold.", "Blue is above orange on every fold."))
+        chart_title(L("كل fold لحاله", "Fold by fold"), L("البنفسجي فوق البرتقالي في كل fold.", "Purple is above orange on every fold."))
         cvv = cv.assign(name=cv["candidate"].map(MODEL_NAMES))
         lc = alt.Color("name:N", scale=alt.Scale(domain=[MODEL_NAMES[m] for m in order], range=[MODEL_COLORS[m] for m in order]), legend=alt.Legend(columns=2))
         base = alt.Chart(cvv).encode(x=alt.X("fold:O", title="Fold", axis=alt.Axis(labelAngle=0)),
                                      y=alt.Y("average_precision:Q", title="AP", scale=alt.Scale(domain=[0, 0.7])), color=lc)
-        chart(base.mark_line(strokeWidth=3) + base.mark_point(filled=True, size=120, opacity=1, stroke="white", strokeWidth=2).encode(
+        chart(base.mark_line(strokeWidth=3) + base.mark_point(filled=True, size=120, opacity=1, stroke=SURFACE, strokeWidth=2).encode(
             tooltip=[alt.Tooltip("name:N", title=""), "fold:O", alt.Tooltip("average_precision:Q", format=".3f", title="AP")]), 340)
     chart_title(L("إعدادات gradient boosting اللي جربناها", "Gradient-boosted settings compared"),
                 L("آخر ثلاث إعدادات بينهم حوالي 0.001 بس (ضوضاء)، ولا واحد يوصل للموديل الخطي.", "The last three settings are within about 0.001 AP (noise); none reaches the linear model."))
@@ -747,7 +764,7 @@ def page_r6() -> None:
                   tooltip=[alt.Tooltip("coverage:Q", format=".1%"), alt.Tooltip("value:Q", format=",.0f")])
               + alt.Chart(vl).mark_rule(color=TEXT2, strokeWidth=1.5).encode(x="x:Q")
               + alt.Chart(vl).mark_text(align="left", dx=5, baseline="top", color=TEXT, fontWeight=600).encode(x="x:Q", y=alt.value(4), text="label:N")
-              + alt.Chart(pt).mark_point(filled=True, size=260, color=S2, opacity=1, stroke="white", strokeWidth=2).encode(x="x:Q", y="y:Q")
+              + alt.Chart(pt).mark_point(filled=True, size=260, color=S2, opacity=1, stroke=SURFACE, strokeWidth=2).encode(x="x:Q", y="y:Q")
               + alt.Chart(pt).mark_text(align="left", dx=12, dy=14, color=TEXT, fontWeight=700, fontSize=15).encode(x="x:Q", y="y:Q", text="label:N"), 380)
     with c2:
         chart_title("Precision-recall", L("الخط الأفقي = نسبة عدم التجديد الأساسية.", "Horizontal line = base lapse rate."))
@@ -759,7 +776,7 @@ def page_r6() -> None:
                   y=alt.Y("precision:Q", title="Precision", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
                   tooltip=[alt.Tooltip("recall:Q", format=".1%"), alt.Tooltip("precision:Q", format=".1%")])
               + alt.Chart(pd.DataFrame({"y": [y_dev.mean()]})).mark_rule(color=AXIS, strokeWidth=1.5).encode(y="y:Q")
-              + alt.Chart(cur).mark_point(filled=True, size=260, color=S2, opacity=1, stroke="white", strokeWidth=2).encode(x="recall:Q", y="precision:Q")
+              + alt.Chart(cur).mark_point(filled=True, size=260, color=S2, opacity=1, stroke=SURFACE, strokeWidth=2).encode(x="recall:Q", y="precision:Q")
               + alt.Chart(cur).mark_text(align="left", dx=12, dy=-12, color=TEXT, fontWeight=700, fontSize=15).encode(x="recall:Q", y="precision:Q", text="label:N"), 380)
     cal = P["calibration"]
     c1, c2 = st.columns([1.2, 1], gap="large", vertical_alignment="center")
@@ -770,7 +787,7 @@ def page_r6() -> None:
                   x=alt.X("pred:Q", title="Predicted probability", scale=alt.Scale(domain=[0, 0.8])),
                   y=alt.Y("obs:Q", title="Observed lapse rate", scale=alt.Scale(domain=[0, 0.8])))
               + alt.Chart(cd).mark_line(color=S1, strokeWidth=3).encode(x="pred:Q", y="obs:Q")
-              + alt.Chart(cd).mark_point(filled=True, size=140, color=S1, opacity=1, stroke="white", strokeWidth=2).encode(
+              + alt.Chart(cd).mark_point(filled=True, size=140, color=S1, opacity=1, stroke=SURFACE, strokeWidth=2).encode(
                   x="pred:Q", y="obs:Q", tooltip=[alt.Tooltip("pred:Q", format=".3f"), alt.Tooltip("obs:Q", format=".3f")]), 360)
     with c2:
         callout("info", L(f"الموديل يتوقع <b>أقل من الواقع بشوي</b>: متوسط توقعه {iso(num(cal['mean_proba']))} والفعلي {iso(num(cal['observed']))}، و Brier = {iso(num(cal['brier']))}. السبب إن نسبة عدم التجديد ترتفع مع الوقت. ما يغير القرار لأن الـ capacity هي اللي تحدد الـ threshold، بس هو سبب لتحديث الموديل دورياً.",
@@ -847,7 +864,7 @@ def page_r8() -> None:
           + alt.Chart(ci).mark_bar(height=16, cornerRadius=8, color=S2).encode(
               x=alt.X("lo:Q", title="Difference in AP (challenger − current)", scale=alt.Scale(domain=[lo_x, hi_x]), axis=alt.Axis(format="+.2f", values=ticks)), x2="hi:Q", y=yax,
               tooltip=[alt.Tooltip("est:Q", format="+.4f", title="estimate"), alt.Tooltip("lo:Q", format="+.4f", title="2.5%"), alt.Tooltip("hi:Q", format="+.4f", title="97.5%")])
-          + alt.Chart(ci).mark_point(filled=True, size=380, color=S2, opacity=1, stroke="white", strokeWidth=3).encode(x="est:Q", y=yax), 200)
+          + alt.Chart(ci).mark_point(filled=True, size=380, color=S2, opacity=1, stroke=SURFACE, strokeWidth=3).encode(x="est:Q", y=yax), 200)
     if cmp["ci_low"] > cmp["min_worthwhile_effect"]:
         callout("good", L("✓ <b>القرار: نعتمد المنافس.</b>", "✓ <b>Decision: adopt the challenger.</b>"))
     elif cmp["ci_high"] < 0:
