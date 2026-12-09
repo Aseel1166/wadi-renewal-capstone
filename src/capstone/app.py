@@ -259,7 +259,7 @@ def ev(y: np.ndarray, called: np.ndarray) -> dict:
 
 # ============================================================================ setup
 st.set_page_config(page_title="Wadi capstone", page_icon="📊", layout="wide", initial_sidebar_state="expanded")
-st.session_state.setdefault("lang", "ar")
+st.session_state.setdefault("lang", "en")
 LANG = st.session_state["lang"]
 md(CSS)
 
@@ -324,11 +324,9 @@ def go(p: str) -> None:
     st.session_state.page = p
 
 
+if LANG == "ar":
+    md(RTL_CSS)
 with st.sidebar:
-    LANG = st.radio("اللغة · Language", ["ar", "en"], key="lang", horizontal=True,
-                    format_func=lambda v: "العربية" if v == "ar" else "English")
-    if LANG == "ar":
-        md(RTL_CSS)
     st.session_state.setdefault("page", "home")
     st.radio(L("الصفحات", "Pages"), PAGES, key="page", format_func=page_label)
 
@@ -359,6 +357,10 @@ with st.sidebar:
     if st.session_state.run_dir not in options:
         options.insert(0, st.session_state.run_dir)
     st.selectbox(L("النتائج المعروضة", "Results shown"), options, key="run_dir", format_func=label_of)
+    st.divider()
+    # LANG was read from session state at the top, so the switch can sit at the bottom
+    st.radio("Language · اللغة", ["en", "ar"], key="lang", horizontal=True,
+             format_func=lambda v: "العربية" if v == "ar" else "English")
 
 # ============================================================================ live policy
 capacity = st.session_state.cap / 100

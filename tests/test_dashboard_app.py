@@ -46,6 +46,7 @@ def test_capacity_slider_recomputes():
 
 def test_language_switch_keeps_page_and_settings():
     at = AppTest.from_file(str(APP), default_timeout=120)
+    at.session_state["lang"] = "ar"
     at.session_state["page"] = "r6"
     at.run()
     at.slider(key="cap_pct").set_value(30).run()
@@ -53,3 +54,10 @@ def test_language_switch_keeps_page_and_settings():
     assert not at.exception, at.exception
     assert at.session_state["page"] == "r6"
     assert "SAR 36,225" in _page_text(at)
+
+
+def test_english_is_the_default():
+    at = AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    assert not at.exception, at.exception
+    assert at.radio(key="lang").value == "en"
