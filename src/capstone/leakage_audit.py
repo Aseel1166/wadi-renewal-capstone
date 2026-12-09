@@ -43,8 +43,8 @@ def member_lapse_rate_vs_observed(dev: pd.DataFrame) -> pd.DataFrame:
         [
             {
                 "members": len(g),
-                "correlation": round(float(g["member_lapse_rate"].corr(g["observed_dev_lapse_rate"])), 4),
-                "share_exactly_equal": round(float(exact.mean()), 4),
+                "correlation": round(float(g["member_lapse_rate"].corr(g["observed_dev_lapse_rate"])), 6),
+                "share_exactly_equal": round(float(exact.mean()), 6),
             }
         ]
     )
@@ -65,7 +65,7 @@ def _cv_average_precision(
         pipe.fit(train_df, train_df[TARGET_COL])
         proba = pipe.predict_proba(val_df)[:, 1]
         aps.append(average_precision_score(val_df[TARGET_COL], proba))
-    return {"mean_ap": round(float(np.mean(aps)), 4), "std_ap": round(float(np.std(aps, ddof=1)), 4)}
+    return {"mean_ap": round(float(np.mean(aps)), 6), "std_ap": round(float(np.std(aps, ddof=1)), 6)}
 
 
 def before_after_scores(dev: pd.DataFrame, n_folds: int = N_FOLDS) -> pd.DataFrame:

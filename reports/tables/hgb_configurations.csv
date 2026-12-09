@@ -1,6 +1,6 @@
 configuration,learning_rate,max_leaf_nodes,max_iter,l2_regularization,min_samples_leaf,mean_ap,std_ap,mean_roc_auc
-sklearn defaults,0.1,31.0,100.0,0.0,20.0,0.4746,0.0507,0.7554
-shallower trees,0.1,7.0,100.0,0.0,20.0,0.5096,0.0347,0.7744
-lower learning rate,0.03,7.0,300.0,0.0,20.0,0.5095,0.0336,0.7754
-final (+ L2 and larger leaves),0.03,7.0,300.0,1.0,50.0,0.5085,0.0344,0.7749
-logistic regression (reference),,,,,,0.5326,0.0254,0.7893
+sklearn defaults,0.1,31.0,100.0,0.0,20.0,0.474628,0.050662,0.755426
+shallower trees,0.1,7.0,100.0,0.0,20.0,0.509627,0.034676,0.774367
+lower learning rate,0.03,7.0,300.0,0.0,20.0,0.509527,0.033627,0.775427
+final (+ L2 and larger leaves),0.03,7.0,300.0,1.0,50.0,0.508462,0.034376,0.774904
+logistic regression (reference),,,,,,0.532627,0.025365,0.789261

@@ -28,12 +28,12 @@ def _slice_row(name: str, y: np.ndarray, p: np.ndarray, called: np.ndarray) -> d
     return {
         "slice": name,
         "n": len(y),
-        "rate": round(float(y.mean()), 4),
-        "coverage": round(float(called.mean()), 4),
-        "recall": round(float(y[called].sum() / y.sum()), 4) if y.sum() else np.nan,
+        "rate": round(float(y.mean()), 6),
+        "coverage": round(float(called.mean()), 6),
+        "recall": round(float(y[called].sum() / y.sum()), 6) if y.sum() else np.nan,
         "false_alarms": int((called & (y == 0)).sum()),
         "net_value_sar": float(row_value(y)[called].sum()),
-        "average_precision": round(float(average_precision_score(y, p)), 3) if has_both else np.nan,
+        "average_precision": round(float(average_precision_score(y, p)), 6) if has_both else np.nan,
     }
 
 

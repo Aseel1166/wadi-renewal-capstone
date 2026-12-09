@@ -65,5 +65,5 @@ def summarize(cv_results: pd.DataFrame) -> pd.DataFrame:
     return (
         cv_results.groupby("candidate")[["average_precision", "roc_auc"]]
         .agg(["mean", "std"])
-        .round(4)
+        .round(6)
     )

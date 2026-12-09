@@ -1,10 +1,10 @@
 rule,share_flagged,lapse_rate_flagged,lift_vs_base
-visits_last_30d <= 0,0.005,0.481,2.11
-visits_last_30d <= 1,0.033,0.514,2.25
-visits_last_30d <= 2,0.071,0.47,2.06
-visits_last_30d <= 3,0.122,0.455,2.0
-visits_last_30d <= 4,0.175,0.44,1.93
-visits_last_30d <= 5,0.235,0.416,1.82
-visits_last_30d <= 6,0.29,0.4,1.76
-visits_last_30d <= 7,0.349,0.378,1.65
-visits_last_30d <= 8,0.409,0.362,1.59
+visits_last_30d <= 0,0.005128,0.480769,2.107652
+visits_last_30d <= 1,0.032643,0.513595,2.251559
+visits_last_30d <= 2,0.071499,0.470345,2.061953
+visits_last_30d <= 3,0.121992,0.455133,1.995267
+visits_last_30d <= 4,0.175345,0.43982,1.928134
+visits_last_30d <= 5,0.234911,0.416037,1.823871
+visits_last_30d <= 6,0.290434,0.40034,1.755055
+visits_last_30d <= 7,0.349014,0.377508,1.654963
+visits_last_30d <= 8,0.409172,0.362015,1.587043

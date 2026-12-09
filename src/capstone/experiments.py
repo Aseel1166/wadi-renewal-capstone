@@ -32,9 +32,9 @@ def rule_exploration(dev: pd.DataFrame, max_visits: int = 8) -> pd.DataFrame:
         rows.append(
             {
                 "rule": f"visits_last_30d <= {cut}",
-                "share_flagged": round(float(flagged.mean()), 3),
-                "lapse_rate_flagged": round(float(rate), 3),
-                "lift_vs_base": round(float(rate / base), 2),
+                "share_flagged": round(float(flagged.mean()), 6),
+                "lapse_rate_flagged": round(float(rate), 6),
+                "lift_vs_base": round(float(rate / base), 6),
             }
         )
     return pd.DataFrame(rows)
@@ -50,9 +50,9 @@ def _cv_scores(dev: pd.DataFrame, make_pipeline, n_folds: int) -> dict:
         aps.append(average_precision_score(val_df[TARGET_COL], proba))
         aucs.append(roc_auc_score(val_df[TARGET_COL], proba))
     return {
-        "mean_ap": round(float(np.mean(aps)), 4),
-        "std_ap": round(float(np.std(aps, ddof=1)), 4),
-        "mean_roc_auc": round(float(np.mean(aucs)), 4),
+        "mean_ap": round(float(np.mean(aps)), 6),
+        "std_ap": round(float(np.std(aps, ddof=1)), 6),
+        "mean_roc_auc": round(float(np.mean(aucs)), 6),
     }
 
 
@@ -68,8 +68,8 @@ def visits_trend_experiment(dev: pd.DataFrame, thr: float, n_folds: int = N_FOLD
         rows.append(
             {
                 "feature_set": name,
-                "oof_ap_overall": round(float(average_precision_score(oof["y_true"], oof["proba"])), 4),
-                "monthly_recall_at_p*": round(float(monthly.loc[called, "y_true"].sum() / monthly["y_true"].sum()), 3),
+                "oof_ap_overall": round(float(average_precision_score(oof["y_true"], oof["proba"])), 6),
+                "monthly_recall_at_p*": round(float(monthly.loc[called, "y_true"].sum() / monthly["y_true"].sum()), 6),
             }
         )
     return pd.DataFrame(rows)
@@ -78,8 +78,8 @@ def visits_trend_experiment(dev: pd.DataFrame, thr: float, n_folds: int = N_FOLD
 def visits_correlation_by_plan(dev: pd.DataFrame) -> pd.DataFrame:
     return (
         dev.groupby("plan")
-        .apply(lambda g: pd.Series({"n": len(g), "lapse_rate": round(g[TARGET_COL].mean(), 3),
-                                    "corr_visits_last_30d_vs_lapsed": round(g["visits_last_30d"].corr(g[TARGET_COL]), 3)}),
+        .apply(lambda g: pd.Series({"n": len(g), "lapse_rate": round(g[TARGET_COL].mean(), 6),
+                                    "corr_visits_last_30d_vs_lapsed": round(g["visits_last_30d"].corr(g[TARGET_COL]), 6)}),
                include_groups=False)
         .reset_index()
     )

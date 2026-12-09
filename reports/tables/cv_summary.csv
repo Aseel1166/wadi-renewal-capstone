@@ -1,7 +1,7 @@
 ,average_precision,average_precision,roc_auc,roc_auc
 ,mean,std,mean,std
 candidate,,,,
-card_rule_low_visits,0.2875,0.034,0.5804,0.0102
-gradient_boosted_trees,0.5085,0.0344,0.7749,0.0179
-logistic_regression,0.5326,0.0254,0.7893,0.0128
-majority_no_action,0.2304,0.0295,0.5,0.0
+card_rule_low_visits,0.287543,0.033957,0.580356,0.010206
+gradient_boosted_trees,0.508462,0.034376,0.774904,0.017878
+logistic_regression,0.532627,0.025365,0.789261,0.012827
+majority_no_action,0.230374,0.029513,0.5,0.0
