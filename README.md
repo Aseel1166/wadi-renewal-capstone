@@ -6,6 +6,8 @@
 
 **AE-201 Capstone · Option A: Wadi Fitness Clubs**
 
+Capstone project for [SDAIA Academy](https://github.com/SDAIAAcademy) ([@SDAIAAcademy](https://github.com/SDAIAAcademy))
+
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5.2-F7931E?logo=scikitlearn&logoColor=white)
 ![pandas](https://img.shields.io/badge/pandas-2.2.3-150458?logo=pandas&logoColor=white)
@@ -448,7 +450,7 @@ favourable end (−0.0055) is far below the +0.02 needed to adopt them.
 uv installs Python 3.11 and the exact locked dependencies by itself.
 
 ```bash
-git clone <this repository's URL>
+git clone https://github.com/Aseel1166/wadi-renewal-capstone.git
 cd wadi-renewal-capstone
 uv sync                               # create the environment from uv.lock
 uv run pytest tests/                  # 14 tests
@@ -500,3 +502,11 @@ uv run python -m capstone.dashboard runs/split_march     # view any run in the d
 `--threshold` forces a fixed operating probability instead of `max(break-even,
 capacity)`. Each run records its settings in `tables/run_settings.json`. `runs/` is
 git-ignored.
+
+---
+
+<div align="center">
+
+Built for the AE-201 capstone at **[SDAIA Academy](https://github.com/SDAIAAcademy)** 🇸🇦
+
+</div>

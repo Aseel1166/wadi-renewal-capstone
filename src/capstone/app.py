@@ -482,11 +482,11 @@ def page_home() -> None:
 
 def submission_table() -> None:
     rows = [
-        (L("مستودع GitHub عام (public)", "Public GitHub repository"), L("جاهز محلياً. باقي ترفعه وتخليه public.", "Ready locally; still to be pushed and made public."), False),
+        (L("مستودع GitHub عام (public)", "Public GitHub repository"), '<code>github.com/Aseel1166/wadi-renewal-capstone</code>', True),
         (L("سكربتات تشتغل", "Runnable scripts"), L("<code>uv run python -m capstone.run_all</code> يطلع كل النتائج", "<code>uv run python -m capstone.run_all</code> produces every result"), True),
         (L("ملف قفل للمكتبات", "Dependency lock file"), "<code>uv.lock</code> + <code>.python-version</code> (3.11)", True),
         (L("seed ثابت", "Fixed seed"), L("<code>SEED = 201</code> في كل مكان فيه عشوائية", "<code>SEED = 201</code> wherever randomness appears"), True),
-        (L("README حسب القالب الرسمي", "README from the official template"), L("README كامل بـ 10 أقسام. باقي نطابقه مع القالب الرسمي لما يوصل.", "Complete 10-section README; to be matched to the official template once received."), False),
+        (L("README كامل", "Completed README"), L("الـ workflow، والتقنيات، ونبذة لكل متطلب، وأوامر إعادة التشغيل", "Workflow, technologies, a brief per requirement and rerun commands"), True),
         (L("إعادة الإنتاج من نسخة نظيفة", "Reproducible from a clean clone"), L("تم التحقق: نسخة نظيفة تطلع نفس الجداول حرفياً", "Verified: a clean clone reproduces the tables byte for byte"), True),
         (L("سجل التشغيل وتاريخ الـ commits", "Run logs and commit history"), L("<code>reports/run_log.txt</code> + commit منفصل لكل خطوة", "<code>reports/run_log.txt</code> + one commit per step"), True),
     ]
